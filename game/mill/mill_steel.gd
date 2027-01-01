@@ -28,6 +28,8 @@ const SHAPES := {
 	"mast": [4.0, 0.07, 0.07, 0.5],
 	"slug": [713.0, 0.34, 0.34, 7.0],
 }
+## What is lighter than this (kg) is no more than an end: no weld to the ship goes on holding it once it has been cut from the rest.
+const STUB := 110.0
 const NAMES := {"girder": "Girder", "beam": "Beam", "tube": "Strut", "pipe": "Coolant pipe", "chain": "Hoist chain", "lead": "Power lead", "stave": "Hull plate", "plank": "Bulkhead", "gore": "Bulkhead", "shoe": "Foot", "slug": "Slug", "flask": "Gas bottle", "chuck": "Drill clamp", "bit": "Drill head", "pivot": "Joint", "rail": "Rail", "mast": "Lamp post"}
 ## The width of a cut, and the shortest end worth keeping. Metres.
 const KERF := 0.02

@@ -77,6 +77,11 @@ var _slid := 0.0
 var _fast := 0.0
 var _look := 0.0
 var _shut := false
+## The steel across its way, or -1, which part of it that is, and where; and the last it has spoken of: it says so once.
+var shut_by := -1
+var shut_part := -1
+var shut_at := Vector3.ZERO
+var _spoke := Vector2i(-1, -1)
 var _shut_for := 0.0
 var _leave := {}
 ## It is another machine that says what it does, and where it is to be next.
@@ -85,8 +90,13 @@ var _to := Transform3D.IDENTITY
 const STATES: Array[String] = ["idle", "fetch", "load", "haul", "tip", "bring", "back", "leave"]
 
 
+## Where its six wheels bear on the floor, how much of each, and how far it reaches over them.
+const BEARS: Array[Vector2] = [Vector2(-0.80, -0.72), Vector2(0.80, -0.72), Vector2(-0.80, 0.37), Vector2(0.80, 0.37), Vector2(-0.80, 1.18), Vector2(0.80, 1.18)]
+const TYRE := Vector2(0.15, 0.14)
+const OVER := Rect2(-0.95, -1.35, 1.90, 2.95)
 func setup(at: Vector3, yaw: float) -> void:
 	model = DroidModel.make("hauler"); add_child(model); position = at; rotation.y = yaw; for b: Array in [[Vector3(1.8, 1.3, 1.0), Vector3(0, 0.85, -0.85)], [Vector3(1.8, 0.75, 1.95), Vector3(0, 0.575, 0.62)]]: var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = b[0]; c.shape = s; c.position = b[1]; solid.add_child(c)
+	add_child(MillBears.under(BEARS, TYRE, OVER, 0.68))
 	solid.sync_to_physics = false; solid.collision_layer = 1; solid.collision_mask = 0; solid.set_meta("machine", "hauler"); add_child(solid); model.wake(false)
 	_beam.position = Vector3(0, 0.30, -0.36); _beam.spot_range = 9.0; _beam.spot_angle = 38.0; _beam.light_color = Color(1.0, 0.93, 0.80); _beam.light_energy = 0.0; _beam.light_volumetric_fog_energy = 0.4; model.head.add_child(_beam); _was = at; _turned = yaw
 	for s_: float in [-1.0, 1.0]: _hands.append({"at": Vector3(s_ * 0.74, 0.20, -1.62), "speed": Vector3.ZERO, "way": Vector3(0, -1, -0.35), "shut": 0.35})
@@ -99,6 +109,21 @@ static func nearest(p: Vector3) -> int:
 	var best := 0
 	for k in NODES.size():
 		if NODES[k].distance_squared_to(p) < NODES[best].distance_squared_to(p): best = k
+	return best
+
+
+## What stops it, once for every part that does.
+func _says() -> void:
+	if not _shut or _spoke == Vector2i(shut_by, shut_part): return
+	_spoke = Vector2i(shut_by, shut_part); barred.emit()
+
+
+## Where it sets out from: the nearest place, unless it is stopped and that is the other side of what stops it.
+func _starts() -> int:
+	var best := nearest(position)
+	if not _shut: return best
+	var least := INF
+	for k in NODES.size(): var d := NODES[k] - position; d.y = 0.0; if d.normalized().dot(-global_basis.z) < 0.3 and d.length() < least: least = d.length(); best = k
 	return best
 
 
@@ -147,29 +172,30 @@ func follow(things: Dictionary, bays: Array[MillReclaim], sim: MillSim, carrying
 		"idle":
 			_lift = move_toward(_lift, 0.0, dt); _wait -= dt
 			if _wait <= 0.0:
-				_wait = 2.0; _goal = _look_for(things, bays, carrying)
+				_wait = 2.0; _goal = _look_for(things, bays, carrying); if _goal >= 0: _says()
 				# With something on its bed it takes more only if there is room and it is not far.
-				if not bed.is_empty() and (_goal < 0 or bed.size() >= LOAD or position.distance_to((things[_goal] as Node3D).position) > 16.0 or _room_for(things[_goal]).is_empty()): _goal = -1; _bay = _choose(bays, sim); _path = route(nearest(position), DOCKS[_bay]); state = "haul"
-				elif _goal >= 0: var to: Vector3 = (things[_goal] as Node3D).position; _path = route(nearest(position), nearest(to)); to.y = 0.0; _path.append(to); state = "fetch"
+				if not bed.is_empty() and (_goal < 0 or bed.size() >= LOAD or position.distance_to((things[_goal] as Node3D).position) > 16.0 or _room_for(things[_goal]).is_empty()): _goal = -1; _bay = _choose(bays, sim); _path = route(_starts(), DOCKS[_bay]); state = "haul"
+				elif _goal >= 0: var to: Vector3 = (things[_goal] as Node3D).position; _path = route(_starts(), nearest(to)); to.y = 0.0; _path.append(to); _shut_for = 0.0; state = "fetch"
 		"fetch":
 			var i: MillItem = things.get(_goal)
 			if i == null or i.freeze or i.carried: state = "idle"; return
-			if _shut_for > 6.0: _leave[_goal] = _clock + 60.0; state = "idle"; barred.emit(); return
+			if _shut_for > 6.0: _leave[_goal] = _clock + 60.0; state = "idle"; _says()
+			if _shut_for > 6.0: return
 			if _path.size() == 1: _path[0] = Vector3(i.position.x, 0, i.position.z)
 			if _drive(player, dt, 1.9 if _path.size() == 1 else 0.6): load_id = _goal; i.stand(i.transform); _grasp(i); _slot = _room_for(i); _toss = 0.0; state = "load"
 		"load":
-			if _slot.is_empty(): state = "bring"; _bay = _choose(bays, sim); _path = route(nearest(position), DOCKS[_bay]); return
+			if _slot.is_empty(): state = "bring"; _bay = _choose(bays, sim); _path = route(_starts(), DOCKS[_bay]); return
 			if _tilt > 0.0: return
 			_toss += dt / TOSS
 			if _toss >= 1.0: var i: MillItem = things[load_id]; load_id = -1; bed.append(_slot); _sinking.x -= 0.14 + i.mass * 0.004; i.knocked.emit(i, 1.4 + i.mass * 0.05); state = "idle"; _wait = 0.4
 		"haul":
-			if _drive(player, dt, 0.10) and _face(Vector3(20, 0, position.z), dt): state = "tip"; _slid = 0.0; _fast = 0.0
+			if _drive(player, dt, 0.10) and _face(Vector3(20, 0, position.z), dt, player): state = "tip"; _slid = 0.0; _fast = 0.0
 		"tip": _tip_out(things, bays[_bay], dt)
 		"bring":
 			_lift = move_toward(_lift, 0.45, dt * 0.5)
 			if _drive(player, dt, 0.25):
 				# It waits for room on the far plate, then sets the thing down and lets go.
-				if not _face(Vector3(-20, 0, position.z), dt) or _lift < 0.45 or not bays[_bay].room(things): return
+				if not _face(Vector3(-20, 0, position.z), dt, player) or _lift < 0.45 or not bays[_bay].room(things): return
 				var t: MillItem = things[load_id]; load_id = -1; t.loose(); t.linear_velocity = Vector3.ZERO; state = "back"; _wait = 1.0
 		"back":
 			_wait -= dt; if _wait <= 0.0: state = "leave"
@@ -272,11 +298,37 @@ func _feel_ahead(dt: float) -> void:
 	_look -= dt; _shut_for = _shut_for + dt if _shut else 0.0
 	if _look > 0.0 or not awake: return
 	_look = 0.3; var q := PhysicsShapeQueryParameters3D.new(); var b := BoxShape3D.new(); b.size = Vector3(1.7, 0.95, 1.1); q.shape = b; q.transform = global_transform * Transform3D(Basis(), Vector3(0, 1.1, -2.1)); q.collision_mask = 2
-	_shut = get_world_3d().direct_space_state.intersect_shape(q, 12).any(func(h: Dictionary) -> bool: return h.collider is MillLength and h.collider.held)
+	var found := get_world_3d().direct_space_state.intersect_shape(q, 12).filter(func(h: Dictionary) -> bool: return h.collider is MillLength and h.collider.held)
+	_shut = not found.is_empty(); shut_by = -1; shut_part = -1; var least := INF; var eye := q.transform.origin
+	for h: Dictionary in found:
+		var l: MillLength = h.collider; var at := l.nearest(h.shape, eye); if at.distance_to(eye) < least: least = at.distance_to(eye); shut_by = l.id; shut_part = h.shape; shut_at = at
+
+
+## All the floor it covers, arms and all, in its own space: how far anyone is from that, with it turned by so much. Far over its head is far enough.
+const COVERS := Rect2(-1.0, -2.2, 2.0, 3.8)
+const ELBOW_ROOM := 0.60
+## This near it, it draws its arms in.
+const MINDS := 1.1
+func _gap(p: Vector3, by := 0.0) -> float:
+	var d := (Basis(Vector3.UP, rotation.y + by).inverse() * (p - position)); if absf(d.y) > 1.8: return INF
+	var q := Vector2(d.x, d.z); return q.distance_to(q.clamp(COVERS.position, COVERS.end))
+## Would it swing into somebody, that way round? It may always swing away from them.
+func _sweeps(p: Vector3, way: float) -> bool:
+	var now := _gap(p)
+	for k in 4: var then := _gap(p, way * 0.09 * (k + 1)); if then < ELBOW_ROOM and then < now - 0.005: return true
+	return now <= 0.0
 
 
 func _blocked(player: Vector3, way: Vector3) -> bool: var d := player - position; return absf(d.y) < 1.8 and d.length() < 3.2 and Vector2(d.x, d.z).normalized().dot(Vector2(way.x, way.z)) > 0.45
-func _face(p: Vector3, dt: float) -> bool: var want := atan2(-(p.x - position.x), -(p.z - position.z)); var off := wrapf(want - rotation.y, -PI, PI); rotation.y += clampf(off, -dt * 1.3, dt * 1.3); return absf(off) < 0.12
+## Two tons of it: a turn gathers, and slows again in time to end where it should. Radians a second, and a second each second.
+const SWINGS := 0.85
+const GATHERS := 1.7
+var _swing := 0.0
+var _swung := -1.0
+func _face(p: Vector3, dt: float, mind := Vector3.INF) -> bool:
+	var want := atan2(-(p.x - position.x), -(p.z - position.z)); var off := wrapf(want - rotation.y, -PI, PI); if _clock - _swung > dt * 2.5: _swing = 0.0
+	if mind.is_finite() and absf(off) > 0.02 and _sweeps(mind, signf(off)): _swung = _clock; _swing = 0.0; return absf(off) < 0.12
+	_swung = _clock; _swing = move_toward(_swing, signf(off) * minf(SWINGS, sqrt(2.0 * GATHERS * absf(off))), GATHERS * 1.5 * dt); rotation.y += clampf(_swing * dt, -absf(off), absf(off)); return absf(off) < 0.12
 
 
 func _drive(player: Vector3, dt: float, close: float) -> bool:
@@ -285,7 +337,7 @@ func _drive(player: Vector3, dt: float, close: float) -> bool:
 	if to.length() < close:
 		if _path.size() == 1: return true
 		_path.pop_front(); return false
-	var facing := _face(_path[0], dt); var way := -global_basis.z
+	var facing := _face(_path[0], dt, player); var way := -global_basis.z
 	if _blocked(player, way) or _shut: return false
 	var off := absf(wrapf(atan2(-to.x, -to.z) - rotation.y, -PI, PI))
 	if facing or off < 0.7: _speed = SPEED * (1.0 - off); position += way * _speed * dt
@@ -303,7 +355,7 @@ func _bear(things: Dictionary, player: Vector3, dt: float) -> void:
 	# Wheels: each runs as fast as the ground under it, and the ends steer against each other.
 	for k in model.wheels.size():
 		var hub := model.steers[k]; model.wheels[k].rotation.x -= (_ran + _turning * hub.position.x) * dt / DroidModel.HUB; var steer := 0.0 if hub.position.z > 0.0 and hub.position.z < 1.0 else clampf(_turning * (0.42 if _ran >= -0.05 else -0.42), -0.5, 0.5) * (1.0 if hub.position.z < 0.0 else -0.7); hub.rotation.y = lerpf(hub.rotation.y, steer, minf(1.0, dt * 7.0))
-	_wake_up(dt); _stoop(things, push, up, dt); _look_at(things, player, up, dt); _handle(things, up, dt); model.settle()
+	_wake_up(dt); _stoop(things, push, up, dt); _look_at(things, player, up, dt); _handle(things, player, up, dt); model.settle()
 
 
 ## Asleep there is one faint light, breathing. Given a cell the rest come up in turn.
@@ -346,6 +398,8 @@ func _look_at(things: Dictionary, player: Vector3, up: bool, dt: float) -> void:
 		var i: MillItem = things.get(load_id if load_id >= 0 else _goal)
 		if i != null and (load_id >= 0 and _pick < 1.0 or state == "fetch" and _path.size() <= 1): want = _toward(i.global_position); perk = 0.0
 		elif i != null and load_id >= 0: want = _toward(i.global_position) * Vector2(1, 0.4) + Vector2(sin(_clock * 0.8) * 0.4, 0)
+		# What it cannot get by it looks at, and now and then at whoever might do something about it.
+		if _shut: want = _toward(shut_at); perk = 0.0
 		if near and (_blocked(player, ahead_of()) or (_glance < 1.7 and _pick >= 1.0)): want = _toward(player + Vector3(0, 1.1, 0)); seen = true; perk = 0.35
 	want = Vector2(clampf(want.x, -1.15, 1.15), clampf(want.y, -0.55, 0.45))
 	for axis in 2: var r: Variant = _spring(_head[axis], _heading[axis], want[axis], 5.5 if up or _woke > 1.8 else 3.0, 0.62, dt); _head[axis] = r.x; _heading[axis] = r.y
@@ -390,7 +444,7 @@ func _feel_sides(i: MillItem) -> void:
 func _square_up(i: MillItem, player: Vector3, dt: float) -> bool:
 	if _squaring <= 0.0: return true
 	_squaring -= dt; var middle := i.global_transform * _middle; var to := middle - position; to.y = 0.0; var ahead := ahead_of()
-	if to.length() > 0.5 and to.dot(ahead) > 0.0: _face(middle, dt)
+	if to.length() > 0.5 and to.dot(ahead) > 0.0: _face(middle, dt, player)
 	var near := 1.55 + _deep * 0.6 - to.dot(ahead)
 	if near > 0.05 and not _blocked(player, -ahead): _speed = -minf(1.0, near * 2.5 + 0.2); position += ahead * _speed * dt
 	elif absf(to.normalized().dot(global_basis.x)) < 0.14 or near > 0.05: _squaring = 0.0
@@ -402,7 +456,7 @@ func _square_up(i: MillItem, player: Vector3, dt: float) -> bool:
 func _bears() -> Transform3D: return model.rig.transform * Transform3D(Basis.IDENTITY, Vector3(0, lerpf(0.75, 2.2, _lift), -maxf(1.75, 1.50 + _deep)) - _middle * Vector3(1, 0, 1))
 
 
-func _handle(things: Dictionary, up: bool, dt: float) -> void:
+func _handle(things: Dictionary, player: Vector3, up: bool, dt: float) -> void:
 	var i: MillItem = things.get(load_id)
 	if i != null:
 		# Down to it, close, and only then up: the thing itself never moves until it is held.
@@ -423,6 +477,7 @@ func _handle(things: Dictionary, up: bool, dt: float) -> void:
 			if _pick == 0.0: want = Vector3(s * 0.85, 0.75, -1.80); way = Vector3(-s * 0.1, -0.45, -0.9)
 			if _pick > 0.42: h.at = (h.at as Vector3).lerp(want, minf(1.0, smoothstep(0.42, 0.5, _pick) * dt * 60.0)); h.speed = Vector3.ZERO
 		elif state == "load": want = Vector3(s * 0.62, 1.95, -0.95); way = Vector3(-s * 0.2, 0.75, 0.6); shut = 0.0; quick = 9.0
+		elif up and state != "back" and _gap(player) < MINDS and to_local(player).z < -0.4: want = Vector3(s * 0.66, 1.30, -1.22); way = Vector3(-s * 0.1, -0.55, -0.8); quick = 7.0; loose = 0.9  # drawn in, for whoever stands there
 		elif state == "back": want = Vector3(s * 1.05, 1.75, -1.75); way = Vector3(-s * 0.3, -0.2, -1); shut = -0.1
 		elif _speed != 0.0 and state != "tip": want += Vector3(0, 0.02 * sin(_clock * 6.0 + k * PI), -0.03 * _ran * 0.5)
 		for n in 2: h.speed += ((want - h.at) * quick * quick - h.speed * 2.0 * loose * quick) * dt * 0.5; h.at += h.speed * dt * 0.5

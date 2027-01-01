@@ -10,6 +10,13 @@ const UPPER := 0.27
 ## From the elbow to the ball of the wrist with the ram run in, and how far the ram goes unstretched.
 const FORE := 0.38
 const STAGE := 0.27
+## How much further than that the three stages run out, and not a hand's breadth more: steel does not stretch. An arm is at most so long from its
+## shoulder to the ball of its wrist, as seen; what lies further off it does not touch.
+const RUNS := 0.300 + 3.0 * STAGE + 0.062 - FORE
+const BENT := 0.955
+const LONGEST := (UPPER + FORE + RUNS) * BENT * SIZE
+## As far as a hand goes out for a hold if there is one nearer.
+const EASY := 1.25
 const OWN := 1 << 9
 ## The place on the palm that rests on what is held.
 const GRIP := Vector3(0.0, -0.031, -0.074)
@@ -37,6 +44,8 @@ class Arm:
 	var holds := false
 	var spot := Vector3.ZERO
 	var out := Vector3.RIGHT
+	## The way its fingers lie there, as the droid sees it.
+	var way := Vector3.FORWARD
 	var close := PackedFloat32Array([0.4, 0.4, 0.4, 0.4])
 	# What it wants this frame.
 	var to := Vector3.ZERO
@@ -61,6 +70,9 @@ var turned := 0.0
 var round := false
 ## Whose palm one's wrist is in: where that is, or INF.
 var given := Vector3.INF
+## The place on what it drags that it has hold of, in the thing's own space, or INF for what is carried.
+var by := Vector3.INF
+var _seeks := 0.0
 var _arms: Array[Arm] = []
 var _clock := 0.0
 var _burns: Array[Decal] = []
@@ -99,10 +111,32 @@ func setup() -> void:
 		a.hose = MultiMesh.new(); a.hose.transform_format = MultiMesh.TRANSFORM_3D; a.hose.mesh = DroidModel._pieces["M1_Link"]; a.hose.instance_count = HOSE; a.hose.visible_instance_count = 0
 		var h := MultiMeshInstance3D.new(); h.multimesh = a.hose; var rib := DroidModel.piece("M1_Link", 0.25); h.material_override = rib.get_surface_override_material(0); rib.free(); h.layers = OWN; h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; h.custom_aabb = AABB(Vector3(-4, -4, -4), Vector3(8, 8, 8)); _all.add_child(h)
 		_rest(a, 0); a.at = a.to; a.turn = a.to_turn; a.elbow = _outward(a)
-	var own := OmniLight3D.new(); own.position = Vector3(0.0, 0.15, -0.1); own.omni_range = 1.3; own.light_energy = 0.6; own.light_cull_mask = OWN; own.light_specular = 0.25; add_child(own)
+	_own.position = Vector3(0.0, 0.15, -0.1); _own.omni_range = 1.3; _own.light_energy = BY_THEM; _own.light_cull_mask = OWN; _own.light_specular = 0.25; add_child(_own)
 	var c := CylinderMesh.new(); c.top_radius = 0.0022; c.bottom_radius = 0.0022; c.height = 1.0; c.radial_segments = 6; beam.mesh = c; var mat := StandardMaterial3D.new(); mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mat.albedo_color = Color(1.0, 0.78, 0.55) * 3.2; beam.material_override = mat; beam.visible = false; beam.top_level = true; beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(beam)
 	add_child(sparks); sparks.setup()
+	# What is written on them is theirs alone, to be told of the sun as they are.
+	var alike := {}
+	for m: MeshInstance3D in _all.find_children("*", "MeshInstance3D", true, false):
+		var own: Array = m.get_meta("own", [])
+		for k in own.size():
+			var ink := own[k] as ShaderMaterial; if ink == null or ink.shader.resource_path != "res://kit/mark.gdshader": continue
+			if not alike.has(ink): alike[ink] = ink.duplicate(); _inks.append(alike[ink])
+			own[k] = alike[ink]; m.set_surface_override_material(k, alike[ink])
 	_was = global_transform
+
+
+## White, and a hand's breadth from the lens, they would burn out in open sunlight: an eye closes a little for what fills so much of it, and only they show
+## that it has, for the rest is as it was. `much` is how much of the sun is on them, 0 to 1.
+var stops := 0.68
+var _stopped := 0.0
+## The little light there always is on them, or in the dark they would not be seen at all. In the sun there is no need of it.
+const BY_THEM := 0.6
+var _own := OmniLight3D.new()
+var _inks: Array[ShaderMaterial] = []
+func sunned(much: float) -> void:
+	var to := snappedf(much * stops, 0.02); if to == _stopped: return
+	_stopped = to; _own.light_energy = BY_THEM * (1.0 - much); for m: GeometryInstance3D in _all.find_children("*", "GeometryInstance3D", true, false): m.set_instance_shader_parameter("stopped", to)
+	for i in _inks: i.set_shader_parameter("stopped", to)
 
 
 ## `left` and `right` are where the hands should be in the camera's own space, or INF to rest.
@@ -151,9 +185,10 @@ func _strain(dt: float) -> void:
 	for n in _parts_of(dt): var h := dt / _parts_of(dt); _sagging += ((down - sag) * 70.0 - _sagging * 8.0) * h; sag += _sagging * h
 
 
-## Left alone for long enough, it fidgets.
+## Left alone for long enough, it fidgets; not where it is to keep still.
+var hushed := false
 func _wander(dt: float, free: bool) -> void:
-	if not free or _pace > 0.05 or _cutting:
+	if hushed or not free or _pace > 0.05 or _cutting:
 		_bored = maxf(_bored, 6.0)
 		if _act in ["idle", "dust", "shake"]: _act = ""
 	else:
@@ -198,8 +233,7 @@ func _find_holds(held: Node3D) -> void:
 	if m == null or m.mesh == null:
 		for a in _arms: a.holds = false
 		return
-	if not _solid.has(m.mesh): _solid[m.mesh] = m.mesh.generate_triangle_mesh()
-	var solid: TriangleMesh = _solid[m.mesh]; var box := m.mesh.get_aabb(); var middle := box.get_center(); var plug := not held is RigidBody3D
+	var solid := solid_of(m.mesh); var box := m.mesh.get_aabb(); var middle := box.get_center(); var plug := not held is RigidBody3D; var tows := by != Vector3.INF and not plug; if tows: middle = m.global_transform.affine_inverse() * held.to_global(by)
 	var level := Basis(Vector3.UP, global_basis.get_euler().y) if not plug else held.global_basis.orthonormalized(); var into := m.global_basis.orthonormalized().inverse() * level; var small := box.size.length() < 0.42 and _mass < 6.0
 	for a in _arms:
 		a.holds = a.side > 0.0 or not (small or plug)
@@ -207,28 +241,57 @@ func _find_holds(held: Node3D) -> void:
 		var side := into * Vector3(a.side, 0, 0); var up := into * Vector3.UP; var back := into * Vector3.BACK; var best := -9.0; a.spot = middle; a.out = side; var low := -clampf(_mass / 260.0, 0.0, 0.16)
 		var half := box.size * 0.5; var wide := absf(side.x) * half.x + absf(side.y) * half.y + absf(side.z) * half.z; var thick := absf(back.x) * half.x + absf(back.y) * half.y + absf(back.z) * half.z; var near := clampf(thick * 0.45, 0.02, 0.26)
 		# Where the shoulder will be from the thing's middle once it is carried, to see that the arm has a clear way in.
-		var size := box.size.length() * 0.5; var shoulder := middle + into * (a.shoulder - Vector3(0, -0.10 - size * 0.12, -clampf(0.62 + size * 0.95, 0.75, 1.9)))
-		for high: float in ([0.0] if plug else [0.0, -0.05, 0.05, -0.11, 0.11, -0.18, -0.26]):
+		var size := box.size.length() * 0.5; var shoulder := middle + into * (a.shoulder - Vector3(0, -0.10 - size * 0.12, -clampf(0.62 + size * 0.95, 0.75, 1.9))) if not tows else m.global_transform.affine_inverse() * (global_transform * a.shoulder)
+		for high: float in ([0.0] if plug else [] if tows else [0.0, -0.05, 0.05, -0.11, 0.11, -0.18, -0.26]):
 			for slice in (1 if plug else 17):
 				var deep := 0.0 if plug else (slice - 8) / 8.2 * thick; var from := middle + side * 2.0 + up * high + back * deep if not plug else side * 2.0 + back * 0.012; var hit := solid.intersect_ray(from, -side)
 				if hit.is_empty(): continue
 				var n: Vector3 = hit.normal; n = n if n.dot(side) > 0.0 else -n; var score := n.dot(side) * 1.2 - absf(high - low) * 1.4 - absf(deep - near) * 0.6 - maxf(0.0, wide - (hit.position - middle).dot(side)) * 3.6
 				if not plug and not solid.intersect_segment(shoulder, hit.position + n * 0.05).is_empty(): score -= 0.7
 				if score > best: best = score; a.spot = hit.position; a.out = (n + side * 0.8).normalized()
-		_shut_on(a, solid, into)
+		var way := _held_way(_mass <= 1.0)
+		# A long thing is not taken by its two ends, nor one that is dragged by its middle: each hand goes to what is nearest to it.
+		if tows or not plug and a.spot.distance_to(shoulder) > EASY: var near_ := hold_near(solid, middle, into, shoulder, a.side, LONGEST, SIZE); if not near_.is_empty(): a.spot = near_[0]; a.out = near_[1]; way = near_[2]
+		a.close = shut_on(solid, into * _palm_on(into.inverse() * a.out, way) * _mirror(a), a.spot, SIZE); a.way = _held_way(plug) if way == _held_way(_mass <= 1.0) else way
 		# Kept in the thing's own space, not its picture's.
 		var t := held.global_transform.affine_inverse() * m.global_transform; a.spot = t * a.spot; a.out = (t.basis * a.out).normalized()
 
 
-func _shut_on(a: Arm, solid: TriangleMesh, into: Basis) -> void:
-	var hand := Transform3D(_palm_on(into.inverse() * a.out, _held_way(_mass <= 1.0)), Vector3.ZERO); hand = Transform3D((into * hand.basis * _mirror(a)).scaled(Vector3.ONE * SIZE), Vector3.ZERO); hand.origin = a.spot - hand.basis * GRIP
+## A mesh as rays find it, made once.
+static func solid_of(mesh: Mesh) -> TriangleMesh:
+	if not _solid.has(mesh): _solid[mesh] = mesh.generate_triangle_mesh()
+	return _solid[mesh]
+
+
+## The best hold for one hand on a thing, near one place on it: from the side, from under it or over the top of it, where its arm gets to. `into` turns
+## what is as whoever holds it stands into the thing's own space, and all else is in that. What comes back is the spot, the way out of the thing
+## there, and the way the fingers lie as the holder sees it. Nothing if no part of it is in reach.
+static func hold_near(solid: TriangleMesh, about: Vector3, into: Basis, shoulder: Vector3, side: float, reach: float, big: float) -> Array:
+	var best := -9.0; var found: Array = []; var back := into * Vector3.BACK; var up := into * Vector3.UP; var right := into * Vector3.RIGHT; var wide: float = absf((into.inverse() * (shoulder - about)).x)
+	for from: Vector3 in [right * side, -up, up]:
+		var flat := from == up or from == -up; var lie := Vector3(-side * 0.30, 0.0, -1) if flat else Vector3(0, 0.10, -1)
+		for along: float in ([0.03, 0.10, 0.18, 0.28, 0.42] if flat else [0.0, -0.06, 0.06, -0.14, 0.14, -0.24, 0.24]):
+			for deep: float in [0.0, 0.07, 0.15, 0.25, 0.38, -0.08, -0.18]:
+				var at := about + back * deep + (right * side if flat else up) * along; var hit := solid.intersect_ray(at + from * 4.0, -from); if hit.is_empty(): continue
+				var n: Vector3 = hit.normal; n = n if n.dot(from) > 0.0 else -n; if n.dot(from) < 0.5: continue
+				var p: Vector3 = hit.position; var hand := into * _palm_on(into.inverse() * n, lie); var far := (p - hand * GRIP * big).distance_to(shoulder); if far > reach: continue
+				var score := n.dot(from) * 0.8 + (1.0 if not flat else 0.55 if from == -up else 0.35) - absf(deep - 0.07) * 0.7 - (absf(along - wide) * 0.6 if flat else absf(along) * 0.8) - maxf(0.0, far - reach * 0.75) * 1.5 - maxf(0.0, reach * 0.35 - far) * 3.0
+				if not solid.intersect_segment(shoulder, p + n * 0.06).is_empty(): score -= 0.7
+				if score > best: best = score; found = [p, n, lie]
+	return found
+
+
+## How far each finger shuts before it meets the thing, for a hand turned so whose palm lies on `spot`.
+static func shut_on(solid: TriangleMesh, turned_: Basis, spot: Vector3, big: float) -> PackedFloat32Array:
+	var close := PackedFloat32Array([1.0, 1.0, 1.0, 1.0]); var hand := Transform3D(turned_, Vector3.ZERO).scaled(Vector3.ONE * big); hand.origin = spot - hand.basis * GRIP
 	for k in FINGERS:
-		var c := -0.1; a.close[k] = 1.0
+		var c := -0.1
 		while c < 1.0:
 			var f := finger(k, c); var one := hand * f[0]; var two := hand * f[1]; var pad := Vector3(0, -0.0125, 0)
-			if not solid.intersect_segment(one * (pad + Vector3(0, 0, -0.018)), one * (pad + Vector3(0, 0, -0.052))).is_empty() or not solid.intersect_segment(two * pad, two * (pad * 0.9 + Vector3(0, 0, -0.050))).is_empty(): a.close[k] = c - 0.03; break
+			if not solid.intersect_segment(one * (pad + Vector3(0, 0, -0.018)), one * (pad + Vector3(0, 0, -0.052))).is_empty() or not solid.intersect_segment(two * pad, two * (pad * 0.9 + Vector3(0, 0, -0.050))).is_empty(): close[k] = c - 0.03; break
 			c += 0.05
-		if a.close[k] > 0.98: a.close[k] = 0.62 + 0.05 * k
+		if close[k] > 0.98: close[k] = 0.62 + 0.05 * k
+	return close
 
 
 # --- where each hand wants to be ------------------------------------------------------------------
@@ -236,9 +299,9 @@ func _shut_on(a: Arm, solid: TriangleMesh, into: Basis) -> void:
 func _mirror(a: Arm) -> Basis: return Basis.from_scale(Vector3(a.side, 1, 1))
 func _outward(a: Arm) -> Vector3: return Vector3(a.side * 0.72, -1.0, 0.15).normalized()
 ## The way the fingers point round a held thing: over the top of a plug, forward along anything else.
-func _held_way(plug: bool) -> Vector3: return Vector3(-0.30, 0.85, -0.55) if plug else Vector3(0, 0.10, -1)
+static func _held_way(plug: bool) -> Vector3: return Vector3(-0.30, 0.85, -0.55) if plug else Vector3(0, 0.10, -1)
 ## A hand with its palm against a face that looks `out`, and its fingers along `way`.
-func _palm_on(out: Vector3, way: Vector3) -> Basis:
+static func _palm_on(out: Vector3, way: Vector3) -> Basis:
 	var y := out.normalized(); var z := -(way - y * way.dot(y))
 	z = z.normalized() if z.length_squared() > 0.001 else y.cross(Vector3.RIGHT).normalized(); return Basis(y.cross(z), y, z)
 
@@ -288,17 +351,21 @@ static func over(turns: float, side: float) -> Vector2:
 	var v := (u - HOLDS) / (1.0 - HOLDS); return Vector2(from - 2.0 * PULLS * (1.0 - smoothstep(0.0, 1.0, v)), maxf(sin(v * PI), 0.0001))
 
 
-## Round the rim, palm on the outside of it and fingers behind; or clear of it, open, on the way back for another pull.
+## Round the rim, the heel of the hand over the front of it and fingers behind; or clear of it, open, on the way back for another pull. OVER: how far
+## over the front. With none of the hand before the rim it looks to lie beside the wheel.
+const OVER := 1.0
 func _wind(a: Arm) -> void:
-	var h := over(turned, a.side); var t := global_transform.affine_inverse() * rim; var out := t.basis * Vector3(cos(h.x), sin(h.x), 0.0); var front := t.basis.z; var off := smoothstep(0.0, 0.7, h.y)
-	a.to = t.origin + out * (RIM.x + RIM.y + 0.055 * off) + front * 0.055 * off; a.to_turn = _palm_on(out + front * 0.35, -front + out * 0.30 * off).get_rotation_quaternion(); _set_curl(a, lerpf(0.86, 0.12, off)); a.quick = 24.0; a.loose = 0.8
+	var h := over(turned, a.side); var t := global_transform.affine_inverse() * rim; var out := t.basis * Vector3(cos(h.x), sin(h.x), 0.0); var front := t.basis.z; var off := smoothstep(0.0, 0.7, h.y); var to := (out + front * OVER).normalized()
+	a.to = t.origin + out * (RIM.x + 0.055 * off) + to * RIM.y + front * 0.055 * off; a.to_turn = _palm_on(to, -front + out * 0.30 * off).get_rotation_quaternion(); _set_curl(a, lerpf(0.86, 0.12, off)); a.quick = 24.0; a.loose = 0.8
 	# Hold is hold: once it is there it moves with the rim and with nothing else.
 	a.stuck = 1.0 if off == 0.0 and (a.stuck > 0.0 or a.at.distance_to(a.to) < 0.06) else 0.0; a.close.fill(0.86)
 
 
 func _hold(a: Arm, held: Node3D, dt: float) -> void:
+	# What is dragged swings round. A hand that is drawn off it takes hold again where it can.
+	_seeks -= dt; if by != Vector3.INF and _seeks < 0.0 and (global_transform.affine_inverse() * held.to_global(a.spot)).distance_to(a.shoulder) > LONGEST: _seeks = 0.5; _find_holds(held)
 	var t := global_transform.affine_inverse() * held.global_transform; var out := (t.basis * a.out).normalized(); var spot := t * a.spot; var plug := not held is RigidBody3D
-	a.to_turn = _palm_on(out, _held_way(plug)).get_rotation_quaternion(); var near := smoothstep(0.16, 0.04, a.at.distance_to(spot + out * 0.02))
+	a.to_turn = _palm_on(out, a.way).get_rotation_quaternion(); var near := smoothstep(0.16, 0.04, a.at.distance_to(spot + out * 0.02))
 	# Wide open and a little outside it until it is there, then in and shut.
 	a.to = spot + out * 0.045 * (1.0 - maxf(near, a.stuck)); a.quick = 17.0; a.loose = 0.72; var got := near > 0.55 or a.stuck > 0.0
 	if got:
@@ -412,9 +479,9 @@ static func finger(k: int, c: float) -> Array[Transform3D]:
 
 
 func _pose(a: Arm) -> void:
-	var hand := Basis(a.turn); var ball := a.at / SIZE - hand * Vector3(GRIP.x * a.side, GRIP.y, GRIP.z); var from := (a.shoulder + Vector3(_sway.x * 0.3, _sway.y * 0.3 - _load * 0.03, 0)) / SIZE; var way := ball - from; var far := maxf(way.length(), 0.16); var n := way.normalized()
+	var hand := Basis(a.turn); var ball := a.at / SIZE - hand * Vector3(GRIP.x * a.side, GRIP.y, GRIP.z); var from := (a.shoulder + Vector3(_sway.x * 0.3, _sway.y * 0.3 - _load * 0.03, 0)) / SIZE; var way := ball - from; var far := clampf(way.length(), 0.16, LONGEST / SIZE); var n := way.normalized()
 	# The ram runs out before the elbow is ever straight, so it can never lock or flip over.
-	var more := maxf(0.0, far / 0.955 - UPPER - FORE); var u := UPPER; var f := FORE + more; var along := (u * u - f * f + far * far) / (2.0 * far); var off := sqrt(maxf(0.0, u * u - along * along)); var out := a.elbow - n * a.elbow.dot(n)
+	var more := clampf(far / BENT - UPPER - FORE, 0.0, RUNS); var u := UPPER; var f := FORE + more; var along := (u * u - f * f + far * far) / (2.0 * far); var off := sqrt(maxf(0.0, u * u - along * along)); var out := a.elbow - n * a.elbow.dot(n)
 	out = out.normalized() if out.length_squared() > 0.0001 else Vector3.DOWN; var elbow := from + n * along + out * off; ball = from + n * far
 	var hinge := n.cross(out).normalized() * -1.0; var flip := _mirror(a); var upper := _bone(from, elbow, hinge); var fore := _bone(elbow, ball, hinge); var p := a.parts
 	# A wrist bends only so far.
@@ -423,8 +490,8 @@ func _pose(a: Arm) -> void:
 	var uf := Transform3D(upper.basis * flip, upper.origin); var ff := Transform3D(fore.basis * flip, fore.origin); var hf := Transform3D(hand * flip, ball); var reach := f - 0.062; var flipped := Transform3D(flip, Vector3.ZERO)
 	p.upper.transform = uf * flipped; p.fore.transform = ff * flipped; var a1 := uf * Vector3(0.066, 0.020, -0.080); var a2 := ff * Vector3(0.066, 0.020, -0.052); p.cyl.transform = _bone(a1, a2, hinge); p.rod.transform = _bone(a2, a1, hinge)
 	# Three stages share what the ram has run out.
-	var each := (reach - 0.300) / 3.0; var stretch := maxf(1.0, each / STAGE)
-	for k in 3: p["ram%d" % (k + 1)].transform = ff * Transform3D(Basis.from_scale(Vector3(1, 1, stretch)), Vector3(0, 0, -(0.300 + each * (k + 1)) + 0.30 * stretch)) * flipped
+	var each := (reach - 0.300) / 3.0
+	for k in 3: p["ram%d" % (k + 1)].transform = ff * Transform3D(Basis.IDENTITY, Vector3(0, 0, -each * (k + 1))) * flipped
 	var collar := ff * Transform3D(Basis.IDENTITY, Vector3(0, 0, -reach)); p.collar.transform = collar * flipped; p.wrist.transform = Transform3D(fore.basis * Basis(twist), collar.origin - fore.basis.z * 0.010); p.palm.transform = hf * flipped
 	for k in FINGERS: var b := finger(k, a.curl[k]); p["bone%d" % k].transform = hf * b[0] * flipped; p["tip%d" % k].transform = hf * b[1] * flipped
 	_hang(a, ff, collar)
@@ -473,28 +540,50 @@ func lose(gone: bool) -> void: (_arms[1].parts.cutter as Node3D).visible = not g
 
 
 func _cutter(dt: float) -> void:
+	_cool(dt)
 	for n in _parts_of(dt): var h := dt / _parts_of(dt); _outing += (((1.0 if _cutting else 0.0) - _out) * 480.0 - _outing * 27.0) * h; _out = clampf(_out + _outing * h, -0.04, 1.08)
 	var on := _cutting and _out > 0.8; beam.visible = on
 	if not on: sparks.stop(); return
 	var from := _all.global_transform * ((_arms[1].parts.cutter as MeshInstance3D).transform * Vector3(0, -0.006, -0.130)) if _torch == null else _torch.global_transform * Vector3(0, -0.01, -0.08); var way := _bite - from
 	if way.length() < 0.01: return
-	beam.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, way.normalized())).scaled_local(Vector3(1, way.length(), 1)), from + way * 0.5); sparks.work(_bite, _off - way.normalized() * 0.7, dt)
+	if _idles: way = way.normalized() * FLAME
+	beam.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, way.normalized())).scaled_local(Vector3(1, way.length(), 1)), from + way * 0.5)
+	if _idles: sparks.stop(); return
+	sparks.work(_bite, _off - way.normalized() * 0.7, dt)
 
 
 ## The cutter, from the right wrist to where it bites. It swings out first.
 ## `off` is the way the surface there faces.
 func cut(on: bool, where: Vector3, off := Vector3.ZERO) -> void:
-	_cutting = on; _off = off
+	_cutting = on; _off = off; _idles = false
 	if on: _bite = where
+
+
+## Lit, with nothing in front of it: a hand's breadth of flame, and no sparks.
+const FLAME := 0.16
+var _idles := false
+func burn(where: Vector3) -> void: cut(true, where); _idles = true
 
 
 ## A burn left on something the cutter will not go through. The oldest is used again.
 func scorch(where: Vector3, up: Vector3) -> void:
-	if _burns.size() > 0 and _burns[_last].global_position.distance_to(where) < 0.03: return
+	if _burns.size() > 0 and _burns[_last].global_position.distance_to(where) < 0.03: _glow(_last); return
 	if _burn == null:
 		var i := Image.create(32, 32, false, Image.FORMAT_RGBA8)
 		for y in 32: for x in 32: i.set_pixel(x, y, Color(0.01, 0.008, 0.006, smoothstep(1.0, 0.25, Vector2(x - 15.5, y - 15.5).length() / 15.5) * 0.85))
 		_burn = ImageTexture.create_from_image(i)
-	if _burns.size() < 90: var d := Decal.new(); d.texture_albedo = _burn; d.size = Vector3(0.06, 0.08, 0.06); d.top_level = true; add_child(d); _burns.append(d); _last = _burns.size() - 1
+		for y in 32: for x in 32: i.set_pixel(x, y, Color(1.0, 0.36, 0.09) * pow(maxf(0.0, 1.0 - Vector2(x - 15.5, y - 15.5).length() / 9.0), 1.5))
+		_ember = ImageTexture.create_from_image(i)
+	if _burns.size() < 90: var d := Decal.new(); d.texture_albedo = _burn; d.texture_emission = _ember; d.size = Vector3(0.09, 0.08, 0.09); d.top_level = true; add_child(d); _burns.append(d); _last = _burns.size() - 1
 	else: _last = (_last + 1) % _burns.size()
-	_burns[_last].global_transform = Transform3D(Basis(Quaternion(Vector3.UP, up)), where)
+	_burns[_last].global_transform = Transform3D(Basis(Quaternion(Vector3.UP, up)), where); _glow(_last)
+
+
+## It glows where the flame has just been, and goes dark by itself.
+const COOLS := 3.5
+var _ember: ImageTexture
+var _cooling := {}
+func _glow(k: int) -> void: _cooling[k] = 1.0
+func _cool(dt: float) -> void:
+	for k: int in _cooling.keys():
+		_cooling[k] -= dt / COOLS; _burns[k].emission_energy = 6.0 * pow(maxf(_cooling[k], 0.0), 2.0); if _cooling[k] <= 0.0: _cooling.erase(k)

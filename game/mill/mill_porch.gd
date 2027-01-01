@@ -58,7 +58,7 @@ func _light_up(room: MeshInstance3D) -> void:
 	var crew := game.view.crew
 	for k in room.mesh.get_surface_count(): if room.mesh.surface_get_material(k).resource_name == "strip": crew._of("commons").lamps.append([room, k, "strip"]); room.set_surface_override_material(k, Hall.lamp("strip", crew._of("commons").on, Commons.WARM))
 	for x: float in [2.0, 4.9]:
-		var l := SpotLight3D.new(); l.position = AT + Vector3(x, 2.62, 0) - crew.position; l.rotation.x = -PI / 2; l.spot_angle = 72; l.spot_angle_attenuation = 0.6; l.shadow_blur = 2.0; l.spot_range = 5.0; l.light_color = Commons.WARM[0]; l.light_energy = 2.4; l.light_specular = 0.3; l.light_size = 0.3; l.shadow_enabled = true; l.visible = crew._of("commons").on
+		var l := SpotLight3D.new(); l.position = AT + Vector3(x, 2.62, 0) - crew.position; l.rotation.x = -PI / 2; l.spot_angle = 72; l.spot_angle_attenuation = 0.6; l.shadow_blur = 2.0; l.spot_range = 5.0; l.light_color = Commons.WARM[0]; l.light_energy = 2.4; l.light_specular = 0.3; l.shadow_blur = Hall.SOFT; l.shadow_enabled = true; l.visible = crew._of("commons").on
 		crew.group = "commons"; crew.hang(l); crew.group = ""
 
 
@@ -105,6 +105,8 @@ func show_as(dt: float) -> void:
 			var way := -1.0 if k == 0 else 1.0; var here := Vector3(DOORS[k], 1.2, AT.z)
 			if (_was * way > MillLock.SHUT) != (now * way > MillLock.SHUT): game.air.at("thump", here, 0.7, 0.9 if now * way > MillLock.SHUT else 0.7, 14.0); game.air.tremor = maxf(game.air.tremor, 0.08)
 			if now == way: game.air.at("clank2", here - Vector3(0, 0, 1.2), 0.6, 0.6, 12.0)
+		# One wheel works both: it has the one door shut before it opens the other, and whoever winds it hears only a thump behind them.
+		if _was > MillLock.SHUT and now <= MillLock.SHUT and game.winding >= 0 and not game.sim.flags.has("told_lock"): game.sim.flags.told_lock = true; game.hud.tell("The inner door is shut. Wind on, and the air goes, and then the outer one opens.")
 		_was = now; _show()
 	if game.sim.open != _was_open:
 		if not game.sim.on.blast: _tick(1, floori(game.sim.open * GREAT * 6.0), MillLock.grip(4))

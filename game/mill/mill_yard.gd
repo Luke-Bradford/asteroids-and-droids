@@ -3,9 +3,11 @@ extends Node3D
 ## The steel in the hall: what holds, what gives, what the torch and the cold do to it, and what lies on H-4.
 
 const JET := 7.0
-## Nothing may be in this space over H-4 for it to get up: size, and its middle from where it stands.
-const KEEP := Vector3(1.75, 2.5, 3.1)
-const KEEP_AT := Vector3(0, 1.62, 0.1)
+## Nothing may be in this space over H-4 for it to get up. It ends inside its own outline, or what leans on its tail would count: size, and its middle from where it stands.
+const KEEP := Vector3(1.75, 2.5, 3.0)
+const KEEP_AT := Vector3(0, 1.62, 0.05)
+## All that may lie on H-4 (kg) and not hold it down.
+const SHRUGS := 60.0
 
 var game: MillGame
 var sim: MillSim
@@ -37,17 +39,48 @@ func keep(id: int) -> void: var t: MillItem = game.things[id]; sim.items[id].at 
 
 
 func step(dt: float) -> void:
+	_strains(dt); var lit := sim.working("hall"); for t in lengths(): if is_instance_valid(t): t.carries(lit)
 	# The droid's own weight counts, wherever on the steel it stands.
 	if game.follows(): _feel(dt); return
 	var on := game.stands_on(); var other: MillLength = game.net.mate.stands_on() if game.net != null else null; var here := game.body.position; var weighs: float = MillMap.SHAPES[sim.shape].weighs + (game.things[game.carrying].mass if game.carrying >= 0 and game._tow == null else 0.0); var chained := false
 	for t in lengths():
 		if not is_instance_valid(t) or not game.things.has(t.id): continue
 		var bears: Array = [[t.to_local(here), weighs]] if on == t else []; if other == t: bears.append([t.to_local(game.net.mate.at), MillMap.SHAPES[sim.bodies[1].shape].weighs])
-		t.falls = game.rock.pull(t.position); var k := t.bear(bears, sim.raised, dt, _heard); if t.on_winch() and t.held: chained = true
-		if k >= 0: keep(t.id); sim.give(t.id, k); t.hang(sim.raised)
+		t.falls = game.rock.pull(t.position); t.hauled = sim.hauls() if t.on_winch() else 0.0; var k := t.bear(bears, sim.raised, dt, _heard); if t.on_winch() and t.held: chained = true
+		if k >= 0: keep(t.id); sim.gains(); sim.give(t.id, k); t.hang(sim.raised)
 	sim.jammed = chained
 	for h: Array in _heard: game.air.at(h[0], h[1], h[2], h[3], h[4])
 	_heard.clear(); _jet(dt); _over_hauler(dt); _feel(dt)
+
+
+# --- the hoist ---------------------------------------------------------------------------------------------
+
+## While the hoist pulls at what will not come, each place that holds it sheds its rust and creaks: whoever stands off sees what has to be cut.
+const SHEDS := 0.45
+var _pulls := 0.0
+var shed: Array[Vector3] = []
+func _strains(dt: float) -> void:
+	if not (sim.jammed and sim.working("hoist")): _pulls = 0.0; return
+	var feet := chained(); if feet.is_empty(): return
+	var turn := int(_pulls / SHEDS); _pulls += dt
+	if _pulls == dt:
+		shed.clear(); for at in feet: _rust(at)
+	elif int(_pulls / SHEDS) > turn: _rust(feet[turn % feet.size()])
+## H-4, asked, pushes up against what lies on it, and that is where the rust comes off.
+func heaves() -> void:
+	shed.clear(); var middle := game.hauler.global_transform * KEEP_AT
+	for t in weighs_on_hauler(): _rust((t as MillLength).nearest(_over(t), middle) if t is MillLength else t.global_position)
+func _rust(at: Vector3) -> void:
+	shed.append(at); var p := MillView.burst(Color(0.42, 0.21, 0.10), 0.55, 26, 1.3, 0.9, 9.0, 0.006); p.one_shot = true; p.explosiveness = 0.55; p.position = at; add_child(p); p.emitting = true; p.finished.connect(p.queue_free)
+	game.view.smoulder(at); game.air.at("groan%d" % randi_range(1, 4), at, 0.5, randf_range(1.2, 1.7), 14.0)
+## Where what hangs on the hoist's chain is fast to the ship.
+func chained() -> Array[Vector3]:
+	for t in lengths(): if t.on_winch(): return t.feet()
+	return []
+const MANY: Array[String] = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
+func slipped() -> String:
+	var n := chained().size(); if n == 0: return "The hoist slips."
+	return "The hoist slips. What is on its chain is still fast in %s." % ("one place" if n == 1 else "%s places" % (MANY[n] if n < MANY.size() else "many"))
 
 
 # --- the torch -------------------------------------------------------------------------------------------
@@ -143,14 +176,59 @@ func _jet(dt: float) -> void:
 
 # --- H-4 ------------------------------------------------------------------------------------------------------
 
+const STIRS := 2.2
+const WAITS := 11.0
+var _stirred := false
 func _over_hauler(dt: float) -> void:
 	if sim.flags.has("hauler"): return
 	_clear = _clear + dt if weighs_on_hauler().is_empty() else 0.0
-	if _clear > 1.0: sim.flags.hauler = true; game.free_hauler()
+	if _clear <= 1.0: _stirred = false; return
+	if not _stirred: _stirred = true; sim._say("stirs", {})
+	# It takes its time over it, so that whoever freed it is there to see.
+	if _clear > STIRS and game.dread.sees(game.hauler.position + Vector3(0, 1.0, 0)) or _clear > WAITS: sim.flags.hauler = true; game.free_hauler()
+
+
+## What a steel is called in the middle of a sentence: by the part that is meant, or by the heaviest of it.
+func named(id: int, part := -1) -> String:
+	if not sim.items.has(id) or not sim.items[id].has("steel"): return "thing"
+	if part >= 0 and part < sim.items[id].steel.parts.size(): return String(MillSteel.NAMES.get(sim.items[id].steel.parts[part].p, "thing")).to_lower()
+	var best := ""; var most := -1.0
+	for p: Dictionary in sim.items[id].steel.parts: var kg: float = MillSteel.SHAPES[p.p][0] * p.l; if kg > most: most = kg; best = MillSteel.NAMES.get(p.p, "thing")
+	return best.to_lower()
+
+
+## What is in its way.
+func across() -> String: return "A %s is fixed across its way." % named(game.hauler.shut_by, game.hauler.shut_part)
+
+
+## Why H-4 stays down: the worst of what is over it, and whether that hangs, is held or only lies there.
+func keeps_down() -> String: var lies := lies_on(); return "It is getting up." if lies == "" else "It cannot get up. " + lies
+func lies_on() -> String:
+	var all := weighs_on_hauler(); if all.is_empty(): return ""
+	all.sort_custom(func(a: MillItem, b: MillItem) -> bool: return a.mass > b.mass); var t := all[0] as MillLength; var next := all[1] as MillLength if all.size() == 2 else null
+	var more := "" if all.size() == 1 else " So is a %s." % named(next.id, _over(next)) if next != null and t != null and next.pinned() and t.pinned() and not t.on_winch() else " And %d more." % (all.size() - 1)
+	if t == null: return "There is something on it still." + more
+	return ("The %s on the crane's chain hangs too low over it." if t.on_winch() else "A %s is fixed across it." if t.pinned() else "A %s lies over it.") % named(t.id, _over(t)) + more
+
+
+## Which part of a steel is the one over it: the heaviest of those that are.
+func _over(t: MillLength) -> int:
+	var best := -1; var most := -1.0
+	for h in _in_keep():
+		if h.collider != t: continue
+		var p: Dictionary = t.steel.parts[h.shape]; var kg: float = MillSteel.SHAPES[p.p][0] * p.l; if kg > most: most = kg; best = h.shape
+	return best
+
+
+func _in_keep() -> Array[Dictionary]:
+	var q := PhysicsShapeQueryParameters3D.new(); var b := BoxShape3D.new(); b.size = KEEP; q.shape = b; q.transform = game.hauler.global_transform * Transform3D(Basis.IDENTITY, KEEP_AT); q.collision_mask = 2; return get_world_3d().direct_space_state.intersect_shape(q, 16)
 
 
 ## Everything lying in the space H-4 needs to get up.
 func weighs_on_hauler() -> Array[MillItem]:
-	var q := PhysicsShapeQueryParameters3D.new(); var b := BoxShape3D.new(); b.size = KEEP; q.shape = b; q.transform = game.hauler.global_transform * Transform3D(Basis.IDENTITY, KEEP_AT); q.collision_mask = 2; var out: Array[MillItem] = []
-	for h in get_world_3d().direct_space_state.intersect_shape(q, 16): if h.collider is MillItem and h.collider not in out: out.append(h.collider)
+	var out: Array[MillItem] = []
+	for h in _in_keep(): if h.collider is MillItem and h.collider not in out: out.append(h.collider)
+	# Scrap and ends it can lift off itself. What it cannot is what has to be cut.
+	var all := 0.0; for t in out: all += t.mass
+	if all < SHRUGS: out.clear()
 	return out

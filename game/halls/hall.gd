@@ -139,7 +139,9 @@ static func ice() -> ShaderMaterial:
 
 
 ## Lamps that burn otherwise here than elsewhere: name -> [colour, how brightly], as in LAMPS.
+## Or in one piece of it only: "piece:name".
 var tones := {}
+func _tone(piece: String, what: String) -> Array: return tones.get(piece + ":" + what, tones.get(what, []))
 static func lamp(name: String, on := true, tone: Array = []) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new(); m.albedo_color = Color(0.5, 0.5, 0.48) if name not in ["window", "seam", "ember", "heart", "plasma", "haze"] else Color(0.03, 0.035, 0.04); m.roughness = 0.12 if name != "screen" else 0.55; m.metallic_specular = 0.5 if name != "screen" else 0.12
 	if on:
@@ -199,9 +201,9 @@ func put(name: String, at: Vector3, yaw := 0.0, moves := false, alight := true) 
 		var what := m.mesh.surface_get_material(k).resource_name
 		var clad: Material = (dressed[name] as Fitted).clad(name, what) if dressed.has(name) else null
 		if clad: m.set_surface_override_material(k, clad); continue
-		m.set_surface_override_material(k, glass() if what == "glass" else mirror() if what == "mirror" else (lamp(what, alight and (powered or what == "lamp"), tones.get(what, [])) if LAMPS.has(what) else paint(what, moves, LIVED.get(name, filth), aired)))
+		m.set_surface_override_material(k, glass() if what == "glass" else mirror() if what == "mirror" else (lamp(what, alight and (powered or what == "lamp"), _tone(name, what)) if LAMPS.has(what) else paint(what, moves, LIVED.get(name, filth), aired)))
 		if what == "glass": m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if group != "" and alight and LAMPS.has(what) and what != "lamp": _of(group).lamps.append([m, k, what])
+		if group != "" and alight and LAMPS.has(what) and what != "lamp": _of(group).lamps.append([m, k, what, _tone(name, what)])
 	# What moves carries its paint with it, so it is told once where on the scan it was cut from: two doors do not rust alike.
 	# What is told so must not be the last to hold a lamp's skin: the engine lets go of the skin first when the piece is freed, and then asks after it.
 	if moves: for k in m.mesh.get_surface_count(): if LAMPS.has(m.mesh.surface_get_material(k).resource_name): _burning.append(m.get_surface_override_material(k))
@@ -225,6 +227,8 @@ func _of(name: String) -> Dictionary:
 	return groups[name]
 
 
+## How soft the edge of a lamp's shadow is. Never by light_size: with that the engine draws what stands close before a wall with teeth like a saw.
+const SOFT := 2.0
 func hang(l: Light3D) -> void:
 	add_child(l)
 	if group != "": _of(group).lights.append(l)
@@ -236,7 +240,7 @@ func light(name: String, on: bool) -> bool:
 	if g.on == on: return false
 	g.on = on
 	for l: Light3D in g.lights: l.visible = on
-	for e: Array in g.lamps: (e[0] as MeshInstance3D).set_surface_override_material(e[1], lamp(e[2], on, tones.get(e[2], [])))
+	for e: Array in g.lamps: (e[0] as MeshInstance3D).set_surface_override_material(e[1], lamp(e[2], on, e[3] if e.size() > 3 else tones.get(e[2], [])))
 	return true
 
 

@@ -20,6 +20,11 @@ const AWAY := 25.0
 const FAR := 16.0
 ## Seconds a print takes to fill in again.
 const FILLS := 26.0
+## Both frosts within their scratches: so long after, it is as good as done, and the machine says so with all it has.
+const HOLDS := 1.4
+var _held := 0.0
+var _good := 0.0
+signal held
 
 var hall: MillHall
 var grips: Array[MeshInstance3D] = []
@@ -57,6 +62,8 @@ func follow(sim: MillSim, ear: Vector3, clock: float, dt: float) -> void:
 	for k in 2:
 		# A pump that sticks makes the frost shiver.
 		var h := sim.frost[k] + (sin(clock * 21.0 + k) * 0.4 * sim.stuck("coolant") if sim.frost[k] > 0.2 else 0.0); panes[k].set_shader_parameter("level", h * TALL); panes[k].set_shader_parameter("live", _live)
+	var was := _held; _held = minf(_held + dt, HOLDS) if sim.cool() else 0.0; if was < HOLDS and _held >= HOLDS and clock > 4.0: held.emit()
+	_good = move_toward(_good, 1.0 if _held >= HOLDS else 0.0, dt * 1.4); for m in panes: m.set_shader_parameter("good", _good)
 	_touched(sim, ear, dt)
 
 

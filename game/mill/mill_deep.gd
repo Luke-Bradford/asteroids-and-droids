@@ -19,6 +19,8 @@ const TURNS: Array[float] = [7.0, 4.0, 4.0, 4.0]
 ## How fast the wheels go when they are full, radians a second, and how fast they are shown going. Past that an eye only sees them go.
 const FASTEST := 275.0
 const SHOWN := 13.0
+## How much of the garden's light is let down the stair: the edges of its steps are painted, and all of it set them alight.
+const FROM_ABOVE := 0.35
 ## How the great switch's arm lies when it is out: over towards whoever threw it.
 const OUT := 1.15
 const PIVOT := Vector3(0, 1.00, 0.66)
@@ -54,7 +56,7 @@ func setup(g: MillGame) -> void:
 	_lit.position = MillWheels.AT; add_child(_lit); _room.light_up(_lit, AABB(Vector3(-7.4, -0.8, -10.1), Vector3(14.8, 9.7, 20.2)), MillWheels.AT); _lights()
 	for k in 3:
 		var at := MillWheels.PITS[k]; hall.group = GROUP; var lid := _put("PitLid", at); MillSolid.like(lid); hall.group = ""; hall.filth = 0.0; _wheels.append(_put("GreatWheel", at, 0.0, true)); hall.filth = 0.45
-		var l := SpotLight3D.new(); l.position = at + Vector3(0, -1.35, 0); l.rotation_degrees.x = 90; l.spot_angle = 68; l.spot_range = 2.4; l.spot_attenuation = 1.2; l.light_color = Color(0.72, 0.88, 1.0); l.light_energy = 0.0; l.shadow_enabled = true; l.shadow_bias = 0.03; l.light_size = 0.02; l.shadow_blur = 2.5; l.visible = false; add_child(l); _glows.append(l)
+		var l := SpotLight3D.new(); l.position = at + Vector3(0, -1.35, 0); l.rotation_degrees.x = 90; l.spot_angle = 68; l.spot_range = 2.4; l.spot_attenuation = 1.2; l.light_color = Color(0.72, 0.88, 1.0); l.light_energy = 0.0; l.shadow_enabled = true; l.shadow_bias = 0.03; l.shadow_blur = 2.5; l.visible = false; add_child(l); _glows.append(l)
 		# And one over it, under the lid, by which it is seen to turn.
 		var o := OmniLight3D.new(); o.position = Vector3(0, 0, -1.5); o.light_color = l.light_color; o.omni_range = 3.2; o.light_specular = 0.6; o.light_energy = 2.2; l.add_child(o)
 		var p := AudioStreamPlayer3D.new(); p.bus = "Hall"; p.stream = g.air._loop("wheel"); p.position = at + Vector3(0, 0.8, 0); p.unit_size = 5.0; p.max_distance = 60.0; p.volume_db = -80; add_child(p); p.play(k * 1.7); _songs.append(p)
@@ -119,7 +121,7 @@ func show_as(dt: float) -> void:
 		_went[k] = now; moved = true
 	if moved: _show()
 	game.view.hall.light(GROUP, w.up); _lit.visible = near
-	if near: _room.shine(float(w.up), w.hatch * float(game.sim.working("commons")))
+	if near: _room.shine(float(w.up), w.hatch * FROM_ABOVE * float(game.sim.working("commons")))
 	else: _room.leave()
 	var tilt := 0.0 if game.sim.on.wheels else OUT; _arm.basis = Basis(Vector3.UP, deg_to_rad(MillMap.MACHINES.wheels.yaw)) * Basis(Vector3.RIGHT, move_toward(_arm.get_meta("tilt", tilt), tilt, dt * 5.0)); _arm.set_meta("tilt", move_toward(_arm.get_meta("tilt", tilt), tilt, dt * 5.0))
 	for k in 3:

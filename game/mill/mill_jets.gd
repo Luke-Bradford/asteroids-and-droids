@@ -7,7 +7,9 @@ extends RefCounted
 ## 0.9 kg of cold nitrogen, let out at about 650 m/s, behind 75 kg.
 const FULL := 8.0
 const PUSH := 1.6
-const PACE := 2.6
+const PACE := 4.2  # faster than a droid can jump, or the jets would do nothing for one that has just leapt
+## What draws a droid home slows it to this before it lets go of it.
+const LETS := 2.4
 ## How much of that a second it takes on beside either way out, and how near it has to be.
 const FILLS := 3.2
 const BESIDE := 3.6

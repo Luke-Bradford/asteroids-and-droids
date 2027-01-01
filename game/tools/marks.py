@@ -1,6 +1,6 @@
 """Draw the sheet of marks: everything painted, stuck or written on the ship.
 
-python game/tools/marks.py <folder with the fonts> [over|landing|sides|mills|seats|fronts|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|commons_deck|airlock|ward|sitter|parasol_deck|ward_shell|parasol_left|weigh_house|ring|kettle_out|sock|boards|carried]
+python game/tools/marks.py <folder with the fonts> [over|landing|sides|mills|seats|fronts|plant|shaft|melt|dray|mess|aft|garden|berths|quarters|vault|commons_deck|airlock|ward|sitter|parasol_deck|ward_shell|parasol_left|weigh_house|ring|kettle_out|sock|boards|carried|watch]
 The fonts are free ones from https://github.com/google/fonts (SairaStencilOne, BarlowCondensed-Medium and -SemiBold, ReenieBeanie: Open Font
 License; PermanentMarker: Apache). Writes assets/marks/marks.png (colour, and how much of it is there) and marks.json (where each one is).
 With a place's name, only that place's own sheet: landing.png and landing.json. A new sheet moves nothing that is on an old one.
@@ -4514,7 +4514,321 @@ def casting():
         yield f"trod{k}", soles(k + 60)
 
 
+def cases():
+    """What is in a supply case, sprayed on through a stencil: one of these for each, see halls/case_names.gd. Three dots to the millimetre."""
+    for name, high in (("MED 2", 58), ("GALLEY 4", 50), ("FILTERS", 50), ("LAMPS 24 V", 44), ("BUNKS 3-6", 46), ("PUMP SEALS", 42), ("LINERS", 54), ("CUTTER TIPS", 40), ("RATIONS 11", 42), ("WIRE", 58), ("GASKETS", 48), ("LAUNDRY", 50)):
+        yield name.lower().replace(" ", "_"), words([name], STENCIL, tall(high, 3), INK, much=0.25, spread=2)
+
+
+# --- the watch: nine days at the mill cabin's window, see docs/superpowers/specs/2027-01-01-the-watch.md -------------------------
+
+PENCIL = (44, 45, 50)
+WATCH = [  # turns, load, bearing, wheels, and what K. wrote under them
+    (1, 9.4, 31, 66, 96, "Great plant is out. All 41 of us asked the ship to stop the mill. It said no. I said I would keep watch."),
+    (2, 9.4, 31, 66, 85, "All well. The hauler goes by at 6, 14 and 22 and looks up. I wave."),
+    (3, 9.4, 30, 66, 75, "All well. Dropped a spoon under the mill to see who would fetch it. It is still there."),
+    (4, 9.4, 31, 67, 64, "All well. The garden is on half light, to save the wheels. The mill is not."),
+    (5, 9.4, 31, 66, 53, "All well. Went down to look at the cold window. Four screws in the grip. Counted twice."),
+    (6, 9.4, 30, 66, 43, "All well. N. will sit up with the forty. I offered. She says I have done my share."),
+    (7, 9.4, 31, 67, 32, "All well. The hauler waves back now. It always turns on one plate, under the crane. I wish I had not seen that."),
+    (8, 9.4, 31, 66, 21, "All well. Borrowed a breathing set off the landing. It has not been missed."),
+    (9, 9.4, 31, 66, 11, "All well. Left a boot by the first mouth at 14. Nothing came for it. Have reported it lost. Going down now, in socks. Somebody say sorry to the hauler.   K."),
+]
+
+
+def by_hand(img, text, x, y, size, q, tint=PENCIL, name=PEN, heavy=2, wide=None, step=None, press=235):
+    """Words in pencil from `x`, standing on `y`: no letter twice alike, a line that climbs a little and then is put right, and lead that catches in the
+    grain of the paper. Broken where the next word would not go in `wide`. Gives back where the last line stood."""
+    f, big = font(name, size * 2), 2
+    lines, row = [], ""
+    for w in text.split(" "):
+        if wide and row and f.getlength(row + " " + w) / big > wide:
+            lines.append(row)
+            row = w
+        else:
+            row = f"{row} {w}" if row else w
+    lines.append(row)
+    on = Image.new("L", (img.width * big, img.height * big), 0)
+    for k, line in enumerate(lines):
+        pen, base, climbs = (x + q.gauss(0, 4) + (0 if k == 0 else q.uniform(-3, 5))) * big, (y + k * (step or size)) * big, q.gauss(-0.006, 0.006)
+        for c in line:
+            wide_ = f.getlength(c)
+            if c != " ":
+                pad = size
+                one = Image.new("L", (int(wide_) + pad * 2, size * 4), 0)
+                ImageDraw.Draw(one).text((pad, size * 3), c, font=f, fill=int(min(255, q.gauss(press, 14))), stroke_width=heavy, anchor="ls")
+                one = one.rotate(q.gauss(0, 1.9), Image.BICUBIC, center=(pad + wide_ / 2, size * 3))
+                spot = (int(pen) - pad, int(base + climbs * (pen - x * big) + q.gauss(0, 1.1) * big) - size * 3)
+                on.paste(255, spot, one)
+            pen += wide_ * (1 + q.gauss(0, 0.03))
+    a = np.asarray(on.resize(img.size, Image.LANCZOS), np.float32) / 255
+    grain = noise(img.width, img.height, 2.4, 2)
+    a = np.clip(a * 1.25 - np.clip(grain - 0.56, 0, 1) * 1.1 * (a < 0.98), 0, 1) * (0.84 + 0.16 * noise(img.width, img.height, 120, 2))
+    lead = Image.new("RGBA", img.size, (*tint, 0))
+    lead.putalpha(Image.fromarray((a * 255).astype(np.uint8)))
+    img.alpha_composite(lead)
+    return y + (len(lines) - 1) * (step or size)
+
+
+def old_paper(w, h, seed, ground=(196, 187, 160), thumbed=()):
+    """A sheet gone brown from its edges in, with a grey bloom wherever a thumb turned it."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    rim = np.minimum(np.minimum(x, w - x), np.minimum(y, h - y)) / 90
+    rng_ = np.random.default_rng(seed)
+    dark = 0.17 * np.exp(-rim) + 0.10 * (noise(w, h, 260) - 0.5) + 0.035 * (rng_.random((h, w)).astype(np.float32) - 0.5)
+    for cx, cy, r in thumbed:
+        dark += 0.16 * np.exp(-(((x - cx) / r) ** 2 + ((y - cy) / (r * 1.35)) ** 2)) * (0.6 + 0.8 * noise(w, h, 40))
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = np.array(ground, np.float32) * (1 - dark[..., None] * np.array((0.85, 1.0, 1.25), np.float32))
+    img[..., 3] = 255
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def slip(text, seed, w=560, h=74):
+    """What the ship prints: one line, on a strip, torn off along a bar."""
+    img = old_paper(w, h, seed, (206, 202, 186))
+    d = ImageDraw.Draw(img)
+    d.text((w / 2, h / 2), text, font=font(BOLD, 44), fill=(34, 34, 36, 235), anchor="mm")
+    q, a = random.Random(seed), img.getchannel("A")
+    cut = ImageDraw.Draw(a)
+    for x0, s in ((0, 1), (w, -1)):
+        for k in range(0, h, 6):
+            cut.polygon([(x0, k), (x0 + s * q.uniform(1, 6), k + 3), (x0, k + 6)], fill=0)
+    img.putalpha(a)
+    return img
+
+
+def log_page(days, slips, seed, w=1012, h=1480, left=True):
+    """One side of a leaf: a printed form, and what was written on it."""
+    q = random.Random(seed)
+    corner = (60, h - 90) if left else (w - 60, h - 90)
+    img = old_paper(w, h, seed, thumbed=((*corner, 120), (corner[0], h * 0.42, 70)))
+    form_ = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(form_)
+    x0 = 74 if left else 96
+    form = (112, 116, 112, 150)
+    d.text((x0, 26), "MILL HALL 4   CABIN LOG", font=font(BOLD, 40), fill=(70, 74, 72, 220))
+    d.text((w - 74, 26), str(seed % 90 + 1), font=font(BOLD, 40), fill=(70, 74, 72, 220), anchor="ra")
+    y, step = 80, 80
+    for k in range(17):  # feint rules
+        d.line([(40, 150 + k * step), (w - 40, 150 + k * step)], fill=(128, 138, 140, 56), width=2)
+    img.alpha_composite(form_)
+    for day, turns, load, bearing, wheels, said in days:
+        form_ = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        d = ImageDraw.Draw(form_)
+        d.rectangle((44, y, w - 44, y + 56), fill=(112, 118, 108, 46))
+        d.line([(44, y), (w - 44, y)], fill=form, width=3)
+        for name, x in (("DAY", 56), ("TURNS", 196), ("LOAD", 400), ("BEARING", 566), ("WHEELS", 790)):
+            d.text((x, y + 15), name, font=font(TEXT, 31), fill=(66, 70, 68, 230))
+        img.alpha_composite(form_)
+        for v, x in ((day, 120), (turns, 294), (load, 480), (bearing, 688), (wheels, 904)):
+            by_hand(img, str(v), x, y + 45, 74, q, heavy=2)
+        y = by_hand(img, said, x0 - 20, y + 122, 97, q, heavy=3, wide=w - x0 - 40, step=step) + 44
+        if day in slips:
+            s = slip("CABIN LOG SEEN.  DILIGENT.", 40 + day).rotate(q.uniform(-2.6, 2.6), Image.BICUBIC, expand=True)
+            shade = Image.new("RGBA", s.size, (30, 26, 20, 0))
+            shade.putalpha(s.getchannel("A").filter(ImageFilter.GaussianBlur(4)).point(lambda v: v // 3))
+            at_ = (int(w / 2 - s.width / 2 + q.uniform(-60, 90)), int(y - 4))
+            img.alpha_composite(shade, (at_[0] + 3, at_[1] + 6))
+            img.alpha_composite(s, at_)
+            y += s.height + 6
+        y += 12
+    print("  log page", seed, "ends at", int(y), "of", h)
+    a = np.asarray(img).copy().astype(np.float32)  # it goes into the dark where the leaves are sewn
+    near = np.abs(np.arange(w, dtype=np.float32) - (w if left else 0)) / 90
+    a[..., :3] *= (1 - 0.55 * np.exp(-near * 1.3))[None, :, None]
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def the_sheet(w=900, h=1230):
+    """Forty-one names, in forty-one hands, and the ship's answer across the foot."""
+    q = random.Random(41)
+    img = old_paper(w, h, 7, (200, 192, 168))
+    ImageDraw.Draw(img).text((50, 34), "REQUEST TO THE SHIP", font=font(BOLD, 46), fill=(66, 70, 68, 230))
+    by_hand(img, "Please stop the mill.", 54, 180, 104, q, heavy=4)
+    names = [n.capitalize() for n in FORTY] + ["N."]
+    q.shuffle(names)
+    for k, n in enumerate(names):
+        col, row = divmod(k, 14)
+        size, face = q.randint(66, 96), q.random()
+        if face < 0.3:
+            n, size = n.upper() if q.random() < 0.5 else n, int(size * 0.55)
+        tint = q.choice((PENCIL, PENCIL, (38, 46, 88), (60, 44, 38), (30, 30, 32)))
+        by_hand(img, n, 56 + col * 276 + q.uniform(-8, 16), 292 + row * 60 + q.uniform(-7, 7), size, q, tint, HAND if face < 0.3 else PEN, q.choice((1, 2, 3, 4)) if face >= 0.3 else 0)
+    foot = Image.new("RGBA", (w - 60, 76), (0, 0, 0, 0))
+    ImageDraw.Draw(foot).text((8, 4), "SEEN.  STANDING ORDER 1:  THE WORKS COME FIRST.", font=font(BOLD, 42), fill=(32, 32, 34, 240))
+    img.alpha_composite(foot, (40, h - 90))
+    return img
+
+
+def the_rota(w=760, h=540):
+    """Where the hauler is and when, as the ship printed it; and a pencil that had gone over it."""
+    q, img = random.Random(4), old_paper(760, 540, 9, (200, 194, 174))
+    d = ImageDraw.Draw(img)
+    d.text((36, 22), "HAULER H-4   ROUND", font=font(BOLD, 50), fill=(50, 54, 52, 240))
+    for k, (place, *at_) in enumerate((("", "6", "14", "22"), ("Landing", "00", "00", "00"), ("Mill 1", "09", "09", "09"), ("Crane, turns", "16", "16", "16"), ("First mouth", "21", "21", "21"), ("Great door", "34", "34", "34"))):
+        y = 96 + k * 66
+        d.line([(30, y + 56), (w - 30, y + 56)], fill=(158, 154, 136), width=2)
+        d.text((40, y), place, font=font(TEXT, 44), fill=(50, 54, 52, 240))
+        for j, t in enumerate(at_):
+            d.text((400 + j * 116, y), t, font=font(BOLD if k == 0 else TEXT, 44), fill=(50, 54, 52, 240))
+    c = Chalked(w, h, 3)
+    for j in range(3):
+        c.line([(392 + j * 116, 158 + q.uniform(-4, 4)), (446 + j * 116, 154 + q.uniform(-4, 4))], 1.1, 4)
+        c.line([(394 + j * 116, 168 + q.uniform(-4, 4)), (440 + j * 116, 165 + q.uniform(-4, 4))], 0.8, 3.4)
+    c.line([(200 + 196 * math.cos(t) * (1 + 0.02 * math.sin(3 * t)), 322 + 40 * math.sin(t)) for t in np.linspace(0.5, 7.4, 60)], 1.1, 4.4)
+    a = np.asarray(c.done(0.02)).copy()
+    a[..., :3], a[..., 3] = PENCIL, np.minimum(235, a[..., 3].astype(np.float32) * 1.9)
+    img.alpha_composite(Image.fromarray(a))
+    return img
+
+
+def the_list(w=430, h=640):
+    """Who has the chair. It was to have gone round."""
+    q, img = random.Random(6), old_paper(430, 640, 11, (202, 196, 172))
+    d = ImageDraw.Draw(img)
+    d.text((30, 20), "CABIN WATCH", font=font(BOLD, 48), fill=(50, 54, 52, 240))
+    d.text((34, 82), "DAY", font=font(TEXT, 34), fill=(60, 64, 62, 230)), d.text((170, 82), "WHO", font=font(TEXT, 34), fill=(60, 64, 62, 230))
+    for k in range(9):
+        y = 128 + k * 54
+        d.line([(24, y + 48), (w - 24, y + 48)], fill=(158, 154, 136), width=2)
+        d.text((44, y + 2), str(k + 1), font=font(TEXT, 42), fill=(50, 54, 52, 240))
+        by_hand(img, "K.", 190 + q.uniform(-8, 8), y + 42, 66, q, heavy=3)
+    return img
+
+
+def the_plan(w=900, h=620):
+    """The hall from above, by somebody who had looked down on it for a week. Hatched: where nothing ever comes."""
+    q = random.Random(12)
+
+    def draw(c):
+        L = lambda *p, hard=0.9, thick=3.6: c.line(list(p), hard, thick)
+        box = lambda x0, y0, x1, y1, **k: (L((x0, y0), (x1, y0 + 2), **k), L((x1, y0 - 2), (x1 + 1, y1), **k), L((x1 + 2, y1), (x0, y1 + 1), **k), L((x0 - 1, y1 + 3), (x0, y0 - 2), **k))
+        box(40, 60, 860, 560, hard=1.1, thick=4.6)
+        for k in range(3):
+            x = 250 + k * 190
+            box(x, 250, x + 120, 420)
+            c.write(str(k + 1), x + 48, 352, "Adaeze")
+        box(40, 110, 92, 200), box(40, 410, 92, 500)  # the mouths
+        L((200, 60), (200, 560), hard=0.5, thick=2.6), L((218, 60), (218, 560), hard=0.5, thick=2.6)  # the crane, across
+        way = [(66, 76), (120, 120), (150, 220), (208, 300), (160, 400), (110, 456), (150, 520), (420, 530), (700, 526), (838, 470), (836, 200), (700, 90), (420, 92), (120, 84)]
+        pts = eased(way, 14)
+        for k in range(0, len(pts) - 3, 6):
+            L(*pts[k:k + 4], hard=0.9, thick=3.2)
+        c.line([(208 + 30 * math.cos(t), 300 + 26 * math.sin(t)) for t in np.linspace(0, 7.0, 40)], 1.2, 4.6)
+        for x0, y0, x1, y1 in ((262, 372, 364, 414), (452, 372, 554, 414), (642, 372, 744, 414), (762, 66, 852, 130)):
+            for k in range(13):
+                x = x0 + (x1 - x0) * k / 13
+                L((x + q.uniform(-2, 2), y1 + q.uniform(-3, 3)), (x + 22, y0 + q.uniform(-3, 3)), hard=0.8, thick=2.8)
+        c.write("6  14  22", 560, 510, "Adaeze")
+    img = old_paper(w, h, 13, (198, 190, 166))
+    img.alpha_composite(pencil(w, h, 5, draw, PENCIL, 0.02, 1.9))
+    return img
+
+
+def the_hauler(w=620, h=480):
+    """By the one who was thirteen. It has a hand up, and so has somebody very small in a box."""
+    def draw(c):
+        L = lambda pts, hard=1.0, thick=5.0: c.line(pts, hard, thick)
+        L(eased([(210, 250), (214, 170), (330, 160), (344, 250), (336, 330), (216, 334), (210, 250)]), 1.1, 6)
+        L(eased([(238, 168), (236, 116), (310, 112), (318, 162)])), L([(250, 138), (302, 136)], 1.2, 7)
+        for x in (232, 322):
+            L(eased([(x, 332), (x - 10, 384), (x + 4, 436)]), 1.1, 6), L([(x - 30, 440), (x + 40, 438)], 1.1, 6)
+        L(eased([(344, 200), (410, 172), (432, 92), (436, 60)]), 1.1, 6)
+        for a in (-26, 0, 24):
+            L([(436, 60), (436 + a, 22 + abs(a) * 0.4)], 1.0, 5)
+        L(eased([(210, 200), (150, 236), (142, 310)]), 1.1, 6), L([(128, 312), (142, 346), (160, 314)], 1.0, 5)
+        for k in range(2):
+            L(eased([(466 + k * 24, 96 - k * 6), (482 + k * 26, 62), (470 + k * 26, 26 + k * 4)]), 0.7, 4)
+        L([(470, 250), (590, 246), (592, 334), (472, 338), (470, 250)], 0.9, 4.4)  # the cabin, and who is in it
+        L([(531 + 11 * math.cos(t), 282 + 12 * math.sin(t)) for t in np.linspace(0, 6.6, 24)], 0.9, 4), L([(531, 294), (530, 334)], 0.9, 4), L([(531, 306), (556, 268)], 0.9, 4), L([(531, 306), (510, 322)], 0.9, 4)
+        L([(40, 446), (600, 442)], 0.7, 4)
+        c.write("H4", 52, 92, "Ilse")
+    img = old_paper(w, h, 15, (204, 198, 180))
+    img.alpha_composite(pencil(w, h, 8, draw, (52, 60, 96), 0.03, 1.8))
+    return img
+
+
+def hazed(seed, w, h, wiped=None, palm=None):
+    """A hundred years of dust on the inside of a pane: thick along its foot and in its corners, run down it where the damp was. `wiped`: where a sleeve went
+    over it, (x, y, how wide, how high), and the last turns of that sleeve still to be seen. `palm`: a hand that was laid on it, and held there."""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    u, v = x / w, y / h
+    near = np.minimum(np.minimum(u, 1 - u) * w / h, np.minimum(v, 1 - v))
+    runs = noise(w, 4, 9, 3)[:1] * 0.6 + noise(w, 4, 34, 2)[:1] * 0.4
+    a = 0.10 + 0.34 * np.exp(-near / 0.075) + 0.20 * np.clip((v - 0.62) / 0.38, 0, 1) ** 1.6 + 0.16 * (noise(w, h, 120) - 0.5) + 0.10 * np.clip(runs - 0.52, 0, 1) * 4 * np.clip(v * 1.4, 0, 1)
+    a *= 0.72 + 0.56 * noise(w, h, 5, 2)
+    if wiped:
+        cx, cy, rx, ry = wiped
+        d = np.hypot((u - cx) / rx, (v - cy) / ry) + (noise(w, h, 70) - 0.5) * 0.22
+        ang = np.arctan2((v - cy) / ry, (u - cx) / rx)
+        swirl = (0.5 + 0.5 * np.sin(np.hypot(d, 0.5 * np.sin(ang - 0.6)) * 74 + 7 * noise(w, h, 150))) * np.clip((noise(w, h, 90) - 0.50) * 7, 0, 1) * np.clip(d * 2 - 0.5, 0, 1)
+        clear = np.clip((1.0 - d) / 0.16, 0, 1)
+        a = a * (1 - 0.86 * clear) + clear * 0.085 * swirl ** 3 + 0.16 * np.exp(-((d - 1.03) / 0.035) ** 2) * (0.4 + 0.6 * noise(w, h, 24))
+    if palm:
+        px, py, s, tilt = palm
+        one = Image.new("L", (w, h), 0)
+        d, on = ImageDraw.Draw(one), lambda a_, b_: (px * w + s * (a_ * math.cos(tilt) - b_ * math.sin(tilt)), py * h + s * (a_ * math.sin(tilt) + b_ * math.cos(tilt)))
+        d.polygon([on(*p) for p in ((-0.40, 0.42), (-0.46, 0.05), (-0.40, -0.20), (0.02, -0.28), (0.36, -0.18), (0.40, 0.12), (0.26, 0.46), (-0.10, 0.54))], fill=255)
+        for x0, y0, x1, y1, t in ((-0.36, -0.30, -0.50, -0.78, 0.15), (-0.12, -0.38, -0.16, -0.98, 0.16), (0.12, -0.36, 0.17, -0.94, 0.16), (0.32, -0.26, 0.48, -0.70, 0.13), (-0.48, 0.16, -0.86, -0.16, 0.17)):
+            (ax, ay), (bx, by), r = on(x0, y0), on(x1, y1), s * t / 2
+            d.line([(ax, ay), (bx, by)], fill=255, width=round(r * 2))
+            for c in ((ax, ay), (bx, by)):
+                d.ellipse([c[0] - r, c[1] - r, c[0] + r, c[1] + r], fill=255)
+        hand = np.asarray(one.filter(ImageFilter.GaussianBlur(s * 0.022)), np.float32) / 255
+        a = a * (1 - 0.5 * hand) + hand * (0.20 + 0.34 * (noise(w, h, 6, 2) - 0.3))  # grease: dust lay on it ever since
+    img = np.zeros((h, w, 4), np.float32)
+    img[..., :3] = np.array((164, 156, 138)) * (0.9 + 0.2 * noise(w, h, 60))[..., None]
+    img[..., 3] = np.clip(a, 0, 0.62) * 255
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def faint(img, much):
+    """The same mark, less of it."""
+    a = np.asarray(img).astype(np.float32)
+    a[..., 3] *= much
+    return Image.fromarray(a.astype(np.uint8))
+
+
+def watch():
+    """The mill cabin: the log, what hangs on its board, and the little the ship itself had to say there."""
+    yield "log1", log_page(WATCH[0:2], (2,), 22, left=True)
+    yield "log2", log_page(WATCH[2:5], (4,), 23, left=False)
+    yield "log3", log_page(WATCH[5:7], (7,), 24, left=True)
+    yield "log4", log_page(WATCH[7:9], (), 25, left=False)
+    yield "sheet", the_sheet()
+    yield "rota", the_rota()
+    yield "list", the_list()
+    yield "plan", the_plan()
+    yield "drawn", the_hauler()
+    yield "slip", slip("CABIN LOG SEEN.  DILIGENT.", 50)
+    for name in ("TURNS", "FEED", "LOAD", "STOP", "LAMP"):
+        yield name.lower(), words([name], BOLD, 76, (178, 172, 152), much=0.06)
+    yield "asks", plate(["Asks the ship", "Once is enough"], CREAM, BLACK, 42, "STOP", much=-0.12)
+    yield "m1", words(["MILL 1"], BOLD, 76, (178, 172, 152), much=-0.05)
+    yield "m2", words(["THE REST"], BOLD, 76, (178, 172, 152), much=-0.05)
+    yield "told", words(["told"], BOLD, 50, (178, 172, 152), much=-0.05)
+    yield "tag_day", plate(["pulled it, day 1.  K."], (186, 176, 142), PENCIL, 54, rim=False, much=-0.12)
+    yield "cabin", words(["CABIN 4"], STENCIL, 150, (74, 82, 87), much=0.30, spread=2)
+    yield "meals", plate(["Meals"], CREAM, BLACK, 48, much=-0.12)
+    yield "beds", plate(["Blankets, 2"], CREAM, BLACK, 48, much=-0.12)
+    yield "papers", plate(["Logs, full"], CREAM, BLACK, 48, much=-0.12)
+    yield "air", plate(["Cabin air", "Brush it monthly"], CREAM, BLACK, 40, "CA-4", much=-0.12)
+    for k in (1, 2):
+        yield f"elbows{k}", leaned_on(210 + k, 620, 330)
+    for k in range(1, 4):
+        yield f"cup{k}", cup_ring(230 + k, 420)
+        yield f"hand{k}", bloomed(240 + k)
+    for k in (1, 2):
+        yield f"feet{k}", scuffed().resize((600, 380), Image.LANCZOS)
+    yield "way", faint(trodden(250, 820, 620), 0.34)
+    yield "haze1", hazed(260, 634, 516, (0.47, 0.50, 0.36, 0.30), (0.80, 0.34, 58, 0.16))  # the one before the chair
+    yield "haze2", hazed(261, 634, 516)
+    yield "haze3", hazed(262, 484, 516, (0.55, 0.47, 0.30, 0.20))
+
+
 SHEETS = {
+    "cases": (cases, 2048, 2048),
     "casting": (casting, 4096, 1408),
     "over": (overhead, 4096, 2048),
     "decks": (decks, 2048, 1024),
@@ -4551,6 +4865,7 @@ SHEETS = {
     "fronts": (fronts, 4096, 3072),
     "sled": (sled, 2048, 512),
     "carried": (carried, 4096, 2048),
+    "watch": (watch, 4096, 4096),
 }
 
 

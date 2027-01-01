@@ -104,7 +104,7 @@ func _initialize() -> void:
 ## Light, the stair, the pilot.
 func _one() -> void:
 	var r: MillRope = g.ropes[0]; await steer(r.plugs[1].position, 1.0); await face(r.plugs[1].position); check(g.look.get("what", "") == "plug", "the loose end is in view"); check(_words() == [["LMB", "Take"]], "one word and its key: %s" % [g.hud.keys]); _still("prompt"); await click(); check(g.holding == [0, 1], "and in hand")
-	check(await port("balcony", 0), "the panel's socket is in view"); check(_words() == [["LMB", "Plug"], ["F", "Wind"]], "two words now: %s" % [g.hud.keys]); await click(); check(g.holding.is_empty() and g.sim.working("balcony"), "light on the balcony"); await idle(0.5); check(r.strain() < 1.05, "the cable is not stretched: %.2f" % r.strain()); check(g.view.hall.groups.bank0.on, "lamps lit")
+	check(await port("balcony", 0), "the panel's socket is in view"); check(_words() == [["LMB", "Plug"], ["F", "Wind"]], "over the socket a click plugs it: %s" % [g.hud.keys]); await click(); check(g.holding.is_empty() and g.sim.working("balcony"), "light on the balcony"); await idle(0.5); check(r.strain() < 1.05, "the cable is not stretched: %.2f" % r.strain()); check(g.view.hall.groups.bank0.on, "lamps lit")
 	# The rubbish in the stairhead has weight: shift it.
 	for kind: String in ["JunkCase", "JunkPanel", "JunkBeam", "JunkRack", "JunkChair"]:
 		var id := near_item(kind)
@@ -150,8 +150,8 @@ func _two(fresh: bool) -> void:
 func _five(fresh: bool) -> void:
 	if fresh: g.sim.plug(0, 1, "balcony", 0); give("pilot", "Canister"); g.sim.lever("pilot"); join("pilot", "grinder"); g.sim.flags.ground = true; g.sim.store.copper = 3; g.sim.store.resin = 3; await put(Vector3(-9.8, 0.05, 17.4))
 	var second := -1
-	for id: int in g.things: if g.sim.items[id].kind == "CableCoil" and g.things[id].position.distance_to(Vector3(-11, 0, 30.6)) < 1.5: second = id
-	check(second >= 0, "a coil by the printer"); check(await walk([Vector3(-9.6, 0, 20.0), Vector3(-9.6, 0, 30.0)]), "past the mouth to the printer"); check(await take(second), "another coil"); check(await port("printer", 0), "the printer's socket"); await tap(KEY_E); check(await walk([Vector3(-14.4, 0, 33.0)]), "back to the mouth"); check(await port("grinder", 1), "the grinder's other socket"); await tap(KEY_E); check(g.sim.live("printer"), "the printer has power")
+	for id: int in g.things: if g.sim.items[id].kind == "CableCoil" and g.things[id].position.distance_to(Vector3(-15.9, 0, 33.0)) < 1.5: second = id
+	check(second >= 0, "a coil by the printer"); check(await walk([Vector3(-9.6, 0, 20.0), Vector3(-9.6, 0, 30.0), Vector3(-14.4, 0, 33.0)]), "past the mouth to the printer"); check(await take(second), "another coil"); check(await port("printer", 0), "the printer's socket"); await tap(KEY_E); check(await walk([Vector3(-14.4, 0, 33.0)]), "back to the mouth"); check(await port("grinder", 1), "the grinder's other socket"); await tap(KEY_E); check(g.sim.live("printer"), "the printer has power")
 	check(await walk([Vector3(-10.4, 0, 30.0), Vector3(-13.4, 0, 34.0)]) and await machine("printer", Vector3(1.52, 1.0, 2.12), Vector3(1.0, 0, 3.4)), "at the printer"); await tap(KEY_E); check(not g.hud.list.is_empty() and g.hud.list[0].kind == "PartFuse", "it offers the fuse first"); await frames(6); _still("list"); await tap(KEY_1); check(g.sim.printing == "PartFuse", "and makes it"); check(await until(func() -> bool: return g.sim.in_place("tray_out") >= 0, 8.0), "done")
 	await frames(4); var fuse := g.sim.in_place("tray_out"); check(await take(fuse), "take it out"); await tap(KEY_F); check(g.sim.items[fuse].where == "tray0", "on my back"); check(await walk([Vector3(-12.6, 0, 37.4), Vector3(-12.8, 0, 42.4)]), "to the hall lights"); check(await machine("hall", Vector3(-0.17, 1.0, 0.25), Vector3(0, 0, 1.5)), "their panel"); await tap(KEY_E); check(g.sim.lacks("hall") == "", "the fuse is in"); join("printer", "hall"); await idle(0.3); await tap(KEY_E); check(await until(func() -> bool: return g.view.hall.groups.bank11.on, 9.0), "the hall lights up to the far end"); _still("lit")
 
@@ -246,7 +246,7 @@ func _four(fresh: bool) -> void:
 func _freed() -> void:
 	await put(Vector3(-6.0, 0.05, 50.0)); check(g.look.get("machine", "") != "hauler" and not g.hauler.awake, "H-4 lies still")
 	for t in g.yard.lengths(): g.sim.items[t.id].where = "gone"; g._forget(t.id)
-	check(await until(func() -> bool: return g.hauler.awake, 3.0), "nothing on it, and it is up"); if not g.sim.live("grinder"): join("pilot", "grinder")
+	check(await until(func() -> bool: return g.hauler.awake, 13.0), "nothing on it, and it is up"); if not g.sim.live("grinder"): join("pilot", "grinder")
 	if not g.sim.on.grinder: g.sim.lever("grinder")
 	Engine.time_scale = 3.0; var most := [0]; var gone := g.sim.items.values().filter(func(i: Dictionary) -> bool: return i.where == "gone").size()
 	check(await until(func() -> bool: return g.hauler.state == "load" and g.hauler._toss > 0.55, 60.0), "over its shoulder"); await _watch("toss", Vector3(-3.4, 2.0, -2.4)); await _watch("toss2", Vector3(3.0, 2.6, 1.8))

@@ -129,7 +129,8 @@ func sails(place: String) -> void:
 # --- the works --------------------------------------------------------------------------------------
 
 func _get_some_light() -> void: so(s.plug(0, 1, "balcony", 0), "the loose plug")
-func _wake_the_pilot() -> void:
+func _light_the_balcony() -> void: _get_some_light()
+func _start_the_generator() -> void:
 	for k in 2: if s.fuel_in(k) < 0 and lying("Canister") >= 0: so(s.fit("pilot", lying("Canister")), "a canister")
 	turn_on("pilot")
 func _feed_the_ship() -> void: cable("pilot", "grinder"); turn_on("grinder"); ok(_grinds(), "something goes in")
@@ -159,6 +160,7 @@ func _stop_the_works() -> void: hush()
 func _put_out_the_lights() -> void: turn_off("commons")
 func _keep_still() -> void: ok(s.story.may_come(s), "it may come"); s.story.end(s)
 func _go_outside() -> void: been("rock")
+func _see_how_far_they_got() -> void: s.flags.gap = true
 func _find_a_better_rock() -> void: so(s.cast_off(1), "another rock"); go(900.0, func() -> bool: return s.flags.has("moved"), 0.5)
 func _something_out_there_still_runs() -> void: been("dray")
 ## With her floor off, nothing in her weighs anything.

@@ -425,8 +425,10 @@ func _holds() -> void:
 
 ## Solid out to the face of the plates, and dark behind them, where no sun comes between. What is seen of it ends short of the hull line:
 ## the plates begin there.
+## They go far up past her gunwale, where nothing is to be seen: nobody gets over her, but the sun does.
+var unseen: Array[RID] = []
 func _backing(box: AABB) -> void:
-	MillSolid.box(_outside, box.size, box.get_center()); var seen := box.intersection(SIDE); if not seen.has_volume(): return
+	unseen.append(MillSolid.box(_outside, box.size, box.get_center()).get_rid()); var seen := box.intersection(SIDE); if not seen.has_volume(): return
 	var m := MeshInstance3D.new(); var x := BoxMesh.new(); x.size = Vector3(0.24, seen.size.y, seen.size.z); m.mesh = x; m.position = Vector3(OUT_X - 0.13, seen.get_center().y, seen.get_center().z); m.material_override = Hall.paint("iron", false, 0.6); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED; _near.add_child(m)
 
 
@@ -442,7 +444,7 @@ func _show_ship(eye: Vector3) -> void:
 ## Lamps somebody left burning along the deck on cells of their own, and the floods up the hull, those that still burn.
 func _lights() -> void:
 	for r: Array in [[Vector3(26.4, 0, 15.6), Vector3(23.0, 0.6, 20.6), 10.0, 46.0], [Vector3(26.6, 0, 37.4), Vector3(22.2, 4.6, 44.0), 12.0, 40.0], [Vector3(26.2, 0, 53.4), Vector3(22.4, 1.6, 48.4), 7.0, 46.0]]:
-		var at: Vector3 = r[0]; var to: Vector3 = r[1]; var yaw := rad_to_deg(atan2(to.x - at.x, to.z - at.z)); _set_out("Rig", at, yaw, true); var l := SpotLight3D.new(); l.light_color = Color(1.0, 0.86, 0.66); l.light_energy = r[2]; l.spot_range = 22.0; l.spot_angle = r[3]; l.spot_attenuation = 1.0; l.spot_angle_attenuation = 1.2; l.light_size = 0.1; l.shadow_enabled = true; l.light_volumetric_fog_energy = 0.8
+		var at: Vector3 = r[0]; var to: Vector3 = r[1]; var yaw := rad_to_deg(atan2(to.x - at.x, to.z - at.z)); _set_out("Rig", at, yaw, true); var l := SpotLight3D.new(); l.light_color = Color(1.0, 0.86, 0.66); l.light_energy = r[2]; l.spot_range = 22.0; l.spot_angle = r[3]; l.spot_attenuation = 1.0; l.spot_angle_attenuation = 1.2; l.shadow_blur = Hall.SOFT; l.shadow_enabled = true; l.shadow_normal_bias = 3.0; l.light_volumetric_fog_energy = 0.8
 		add_child(l); l.look_at_from_position(at + Vector3(0, 1.7, 0) + (to - at).normalized() * 0.5, to); _flicker.append(l)
 	_wash(Vector3(26.6, 0.4, 11.0), Vector3(22.5, 13.0, 19.0), Color(1.0, 0.80, 0.58), 16.0, 34.0, 50.0, 0.6); _wash(Vector3(26.8, 0.4, 55.0), Vector3(22.4, 15.0, 50.0), Color(0.72, 0.86, 1.0), 14.0, 38.0, 50.0, 0.6); _wash(Vector3(27.4, 17.0, 33.0), Vector3(23.6, 2.0, 30.0), Color(0.80, 0.90, 1.0), 16.0, 30.0, 50.0, 0.6)
 	# Over the crew's lock two burn yet, on a cell of their own: from the port they are one speck, a long way along.
@@ -451,7 +453,7 @@ func _lights() -> void:
 
 
 func _wash(at: Vector3, to: Vector3, col: Color, energy: float, reach: float, wide: float, fog: float) -> void:
-	var l := SpotLight3D.new(); l.light_color = col; l.light_energy = energy; l.spot_range = reach; l.spot_angle = wide; l.spot_attenuation = 0.8; l.light_size = 0.15; l.shadow_enabled = true; l.light_volumetric_fog_energy = fog; _outside.add_child(l)
+	var l := SpotLight3D.new(); l.light_color = col; l.light_energy = energy; l.spot_range = reach; l.spot_angle = wide; l.spot_attenuation = 0.8; l.shadow_blur = Hall.SOFT; l.shadow_enabled = true; l.light_volumetric_fog_energy = fog; _outside.add_child(l)
 	# In the shadow of a cold lamp only the warm ones are left, and it would look like a brown stain.
 	# But so thin a shadow lets light through her side as well: it may fall on nothing but what is out of doors.
 	if col.b > col.r: l.shadow_opacity = 0.45; l.light_cull_mask = SHADE
@@ -466,12 +468,16 @@ func _held_air() -> void:
 
 
 ## Something has come through the throat's.
-func stir(at: Vector2) -> void: _stirred[1] = Vector3(at.x, at.y, 1.0)
+var _hits := PackedVector4Array([Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO])
+var _hit := 0
+func stir(at: Vector2) -> void: _hits[_hit] = Vector4(at.x, at.y, 0.0, randf_range(0.5, 1.0)); _hit = (_hit + 1) % _hits.size()
 
 
 func _breathe(dt: float) -> void:
 	_skins[0].visible = game.sim.port > 0.05
 	var p := _skins[0].to_local(game.body.position + Vector3(0, 0.8, 0)); var near := clampf(1.0 - absf(p.z) / 0.9, 0.0, 1.0) if Vector2(p.x, p.y).length() < HELD[0].w else 0.0; if near > _stirred[0].z: _stirred[0] = Vector3(p.x, p.y, near)
+	for k in _hits.size(): _hits[k].z += dt
+	_air[1].set_shader_parameter("hits", _hits)
 	for k in 2: _air[k].set_shader_parameter("through", _stirred[k]); _stirred[k].z = move_toward(_stirred[k].z, 0.0, dt * 0.8)
 
 

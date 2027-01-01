@@ -49,7 +49,7 @@ func _flung() -> void:
 ## Adrift with gas.
 func _gas() -> void:
 	await put(Vector3(48.0, 14.0, 60.0)); await idle(0.4); check(g.floats.loose() and not g.floats.near, "adrift: " + is_so()); check(["W", "Gas 100%"] in g.hud.keys, "said in one word: %s" % [g.hud.keys]); await face(Vector3(80, 14, 60)); key(KEY_W, true); await idle(0.6); _still("puff"); await idle(1.6); key(KEY_W, false)
-	check(g.body.velocity.x > 2.2, "it moves: " + is_so()); var had := g.floats.jets.gas; check(had < 6.0 and had > 4.5, "and is used up by it"); await idle(1.0); check(g.floats.jets.gas == had and g.body.velocity.x > 2.2, "coasting costs nothing"); key(KEY_S, true); await until(func() -> bool: return g.body.velocity.x < 0.1, 4.0); key(KEY_S, false); check(g.body.velocity.length() < 0.6, "and stops: " + is_so())
+	check(g.body.velocity.x > 2.2, "it moves: " + is_so()); var had := g.floats.jets.gas; check(had < 6.0 and had > 3.0, "and is used up by it"); await idle(1.0); check(g.floats.jets.gas == had and g.body.velocity.x > 2.2, "coasting costs nothing"); key(KEY_S, true); await until(func() -> bool: return g.body.velocity.x < 0.1, 4.0); key(KEY_S, false); check(g.body.velocity.length() < 0.6, "and stops: " + is_so())
 	await put(Vector3(19.0, 0.05, 20.0)); check(await until(func() -> bool: return g.floats.jets.gas == MillJets.FULL, 12.0), "filled again at the port: " + is_so())
 
 
@@ -57,6 +57,20 @@ func _gas() -> void:
 func _line() -> void:
 	g.sim.port = 1.0; await put(Vector3(24.4, 0.05, 60.0)); await idle(0.5); var from := g.body.position; check(g.sim.intake.pull(g.sim) == 0.0, "the beam is dead"); await put(Vector3(58.0, 20.0, 60.0)); g.body.velocity = Vector3(3.0, 2.0, 1.0); check(await until(func() -> bool: return g.floats.jets.brought == MillJets.LINE, 30.0), "the ship sends a line: " + is_so());
 	await idle(1.0); await face(MillReel.EYE); await idle(0.4); _still("line"); await _fetched(from, 60.0)
+
+
+## Hand over hand along the boat's cable: hands are on its skin and not in it, one each side, and at its end the eye stays out of the boat.
+func _grip() -> void:
+	g.sim.port = 1.0; var l := MillTender.ROPE
+	for way: float in [1.0, -1.0]:
+		await put(l.at(20.0) + l.side(20.0) * MillFloat.OFF - Vector3(0, MillGame.EYE, 0)); g.floats.take(20.0, l); await face(l.at(20.0 + 6.0 * way)); await idle(0.6); key(KEY_W, true); await idle(1.0); key(KEY_W, false); await idle(0.3)
+		var on := g.floats.hands(); var eye := g.camera.global_transform.affine_inverse(); var deep: Array = on.map(func(p: Vector3) -> float: return p.distance_to(l.at(l.nearest(p))))
+		check(deep.all(func(d: float) -> bool: return absf(d - MillDray.SKIN) < 0.01), "going %+d hands are on its skin: %s" % [way, deep]); check((eye * on[0]).x < (eye * on[1]).x - 0.05, "left of right: %.2f, %.2f" % [(eye * on[0]).x, (eye * on[1]).x])
+	await put(l.at(l.last() - 4.0) + l.side(l.last()) * MillFloat.OFF - Vector3(0, MillGame.EYE, 0)); g.floats.take(l.last() - 4.0, l); await face(l.at(l.long)); var least := INF; key(KEY_W, true)
+	for k in 480:
+		await physics_frame; var ask := PhysicsShapeQueryParameters3D.new(); var ball := SphereShape3D.new(); ball.radius = 0.06; ask.shape = ball; ask.transform.origin = g.camera.position; ask.collision_mask = 1
+		if not g.camera.get_world_3d().direct_space_state.intersect_shape(ask, 1).is_empty(): least = minf(least, k)
+	key(KEY_W, false); check(least == INF, "the eye keeps out of the boat (in it from step %s): %s" % [least, is_so()])
 
 
 ## The same with the beam.

@@ -128,8 +128,9 @@ func _over() -> void:
 	for m in MillYards.UP: if m.at(m.nearest(g.body.position)).distance_to(g.body.position) < l.at(l.nearest(g.body.position)).distance_to(g.body.position): l = m
 	await put(l.at(12.0) + Vector3(0.75, -0.6, 0)); await face(l.at(12.0)); await idle(0.3); check(g.look.get("what", "") == "line", "the rope down is seen: %s" % [g.look.get("what", "")]); await tap(KEY_E); await idle(0.4); check(g.floats.on >= 0.0, "and in the hands"); var high := g.body.position.y; await face(l.at(60.0)); key(KEY_W, true); await idle(3.0); key(KEY_W, false); check(high - g.body.position.y > 4.0, "down it, %.1f m in three seconds" % (high - g.body.position.y)); _still("over_rope"); await tap(KEY_SPACE); g.floats.leave()
 	# Back up to where that rope begins: one stops there, or steps off, and is not somewhere else all at once.
-	g.floats.take(l.first() + 3.0, l); await idle(0.8); await face(l.at(0.0)); key(KEY_W, true); var most := 0.0; var from := g.body.position; var since_ := g.sim.time
-	while g.sim.time - since_ < 4.0: await physics_frame; most = maxf(most, from.distance_to(g.body.position)); from = g.body.position
+	g.floats.take(l.first() + 3.0, l); await idle(0.8); await face(l.at(0.0)); key(KEY_W, true); var most := 0.0; var from := g.eye_at(); var since_ := g.sim.time
+	# With the gas behind one, four seconds are enough to reach the middle, where the world changes over as it did on the way here: the body turns round its eye.
+	while g.sim.time - since_ < 4.0: await physics_frame; var now := g.eye_at(); most = maxf(most, from.distance_to(now) if MillTurn.top(from) == MillTurn.top(now) else MillTurn.other(from).distance_to(now)); from = now
 	key(KEY_W, false); check(most < 0.6, "no leap at its end: %.1f m, %s" % [most, g.floats.rope == MillReel.JIB])
 	await put(up_at(-2.6, 1.8, 6.0)); await idle(2.5); check(g.body.is_on_floor() and absf(g.body.position.y - up_at(0, 0, 4.0).y) < 0.2, "on the roof: %s" % (g.body.position - up_at(0, 0, 0))); await put(up_at(-3.0, 0.0, 4.2)); await idle(0.4); await walk([up_at(2.7, 0.0)]); await idle(0.5); check(absf(g.body.position.y - up_at(0, 0, 0).y) < 0.2, "down the stair: %s" % (g.body.position - up_at(0, 0, 0))); await walk([up_at(-3.0, 0.0)]); await idle(0.5); check(absf(g.body.position.y - up_at(0, 0, 4.0).y) < 0.3, "and up it: %s" % (g.body.position - up_at(0, 0, 0)))
 

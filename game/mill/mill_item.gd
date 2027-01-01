@@ -9,7 +9,16 @@ signal knocked(item: MillItem, speed: float)
 const OPEN := {"SledKeel": [
 	[Vector3(0, 0.262, 0.52), Vector3(2.40, 0.085, 0.12)], [Vector3(0, 0.262, -0.52), Vector3(2.40, 0.085, 0.12)],
 	[Vector3(1.19, 0.265, 0), Vector3(0.10, 0.26, 1.22)], [Vector3(-1.19, 0.265, 0), Vector3(0.10, 0.26, 1.22)],
-	[Vector3(-0.58, 0.255, 0), Vector3(0.12, 0.06, 1.02)], [Vector3(0, 0.255, 0), Vector3(0.12, 0.06, 1.02)], [Vector3(0.58, 0.255, 0), Vector3(0.12, 0.06, 1.02)]]}
+	[Vector3(-0.58, 0.255, 0), Vector3(0.12, 0.06, 1.02)], [Vector3(0, 0.255, 0), Vector3(0.12, 0.06, 1.02)], [Vector3(0.58, 0.255, 0), Vector3(0.12, 0.06, 1.02)]],
+	# A lid is a plate with a skirt down each side, and the keel stands in the hollow under it.
+	"SledLeft": [
+	[Vector3(-0.57, 0.368, 0), Vector3(1.10, 0.110, 1.24)], [Vector3(-0.52, 0.20, 0.632), Vector3(0.66, 0.23, 0.07)], [Vector3(-0.52, 0.20, -0.632), Vector3(0.66, 0.23, 0.07)],
+	[Vector3(-1.02, 0.47, 0.575), Vector3(0.12, 0.09, 0.05)], [Vector3(-1.02, 0.47, -0.575), Vector3(0.12, 0.09, 0.05)]], "SledRight": [
+	[Vector3(0.57, 0.368, 0), Vector3(1.10, 0.110, 1.24)], [Vector3(0.52, 0.20, 0.632), Vector3(0.66, 0.23, 0.07)], [Vector3(0.52, 0.20, -0.632), Vector3(0.66, 0.23, 0.07)],
+	[Vector3(1.02, 0.47, 0.575), Vector3(0.12, 0.09, 0.05)], [Vector3(1.02, 0.47, -0.575), Vector3(0.12, 0.09, 0.05)]]}
+
+## Paints that are loose wire on a thing: it does not come to rest on those.
+const LIMP := {"JunkFan": ["hand_lead"], "JunkMotor": ["hand_lead"]}
 
 ## From this number on, `which` in kit/skin.gdshaderinc says that it is one of many alike: some are cleaner, some are worn further.
 const COPIES := 100.0
@@ -33,13 +42,14 @@ func setup(hall: MillHall, n: int, what: Dictionary) -> void:
 	id = n; kind = what.kind; var other: String = OTHERS.get(kind, {}).get(n % 5, ""); var look := other if hall.pieces.has(other) else kind if kind != "Rubble" or n % 3 == 0 else "Rubble%d" % (n % 3); model = hall.put(look, Vector3.ZERO, 0, true) if kind != MillSleeve.KIND and not MillGate.STONES.has(kind) else _plain(); if model.get_parent() != self: model.reparent(self, false)
 	model.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	if hall.fitted.has(look) or hall.dressed.has(look): model.set_instance_shader_parameter("which", COPIES + n % 997)
+	if kind == CaseNames.KIND: CaseNames.give(model, n)
 	if kind in MillGarden.SORTS: for k in model.mesh.get_surface_count(): model.set_surface_override_material(k, MillPlot._leaf(kind, model.mesh.surface_get_material(k)))
 	if kind == MillSleeve.KIND: MillSleeves.solid(self)
 	elif OPEN.has(look):
 		for bar: Array in OPEN[look]: var s := BoxShape3D.new(); s.size = bar[1]; var part := CollisionShape3D.new(); part.shape = s; part.position = bar[0]; add_child(part)
 	else:
 		# A cut stone is a box: there is nothing about it to make simpler, and trying takes four pictures' time.
-		if not _hulls.has(look): _hulls[look] = MillGate.cut(kind).create_convex_shape(true, false) if MillGate.STONES.has(kind) else model.mesh.create_convex_shape(true, true)
+		if not _hulls.has(look): _hulls[look] = MillGate.cut(kind).create_convex_shape(true, false) if MillGate.STONES.has(kind) else _stiff(model.mesh, LIMP.get(look, [])).create_convex_shape(true, true)
 		var c := CollisionShape3D.new(); c.shape = _hulls[look]; add_child(c)
 	var room := MillSleeves.ROOM if kind == MillSleeve.KIND else MillGate.cut(kind).get_aabb() if MillGate.STONES.has(kind) else model.mesh.get_aabb(); size = room.size.length() * 0.5
 	mass = MillMap.ITEMS[kind][1]; collision_layer = 2; collision_mask = 1 | 2 | 4; contact_monitor = true; max_contacts_reported = 2; continuous_cd = size < 0.25; linear_damp = 0.15; angular_damp = 0.6
@@ -47,6 +57,14 @@ func setup(hall: MillHall, n: int, what: Dictionary) -> void:
 	if kind == "Gyre": wheel = hall.put("GyreWheel", Vector3.ZERO, 0, true); wheel.reparent(model, false); wheel.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	if kind == MillHome.BOARD: MillHomes.written(self)
 	transform = Transform3D(Basis(what.turn as Quaternion), what.at); can_sleep = true; body_entered.connect(_touched); if MillPick.out(position): _lit(); afloat()
+
+
+## A shape without those of its paints.
+static func _stiff(mesh: Mesh, limp: Array) -> Mesh:
+	if limp.is_empty(): return mesh
+	var out := ArrayMesh.new()
+	for k in mesh.get_surface_count(): if mesh.surface_get_material(k).resource_name not in limp: out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(k))
+	return out
 
 
 ## A hoop or a cut stone, out of what tools/blender/weigh_house.py draws. Which of a pair a hoop is goes by its number: they are made one after the other.
@@ -60,6 +78,22 @@ func _plain() -> MeshInstance3D:
 ## Stand it somewhere, still, or let it go.
 func stand(at: Transform3D, seen := true) -> void: freeze = true; transform = at; visible = seen; collision_layer = 2 if seen else 0; linear_velocity = Vector3.ZERO
 func loose() -> void: freeze = false; visible = true; collision_layer = 2; sleeping = false
+
+
+## The parts of a sled hook over one another: a lid hangs over the keel by its skirts, and a tray stands between its bars. Whoever pulls
+## at one prises it off, so while it is in hand it takes no notice of the others.
+const HOOKS := "Sled"
+var _hooked: Array[PhysicsBody3D] = []
+func prise(game: MillGame) -> void:
+	if not kind.begins_with(HOOKS): return
+	settle()
+	for w: String in game.view.cars: for b: StaticBody3D in game.view.cars[w]: if b != null and b.global_position.distance_to(global_position) < size * 2.0: _hooked.append(b)
+	for t: MillItem in game.things.values(): if t != self and t.kind.begins_with(HOOKS) and t.global_position.distance_to(global_position) < size * 2.0: _hooked.append(t)
+	for b in _hooked: add_collision_exception_with(b)
+func settle() -> void:
+	# What it came off may have been cut away or ground up meanwhile.
+	for b: Variant in _hooked: if is_instance_valid(b): remove_collision_exception_with(b)
+	_hooked.clear()
 
 
 ## What is new knows of no space it is in for a tick or two, and would be pulled down by the whole world's weight. Out there that is a push.

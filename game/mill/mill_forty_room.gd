@@ -241,7 +241,7 @@ func _dress() -> void:
 	var down := SpotLight3D.new(); down.position = LAMP; down.rotation_degrees.x = -90; down.spot_angle = 44; down.spot_angle_attenuation = 0.6; down.spot_range = 5.0; down.light_energy = 2.8
 	var round := OmniLight3D.new(); round.position = LAMP + Vector3(0, 0.02, 0); round.light_energy = 2.2; round.omni_range = 15.0; round.omni_attenuation = 1.0; round.light_specular = 0.35
 	var over := SpotLight3D.new(); _lamps.add_child(over); over.position = CLIP; over.look_at_from_position(CLIP, WRITES, Vector3.UP); over.spot_angle = 62; over.spot_angle_attenuation = 0.8; over.spot_range = 5.0; over.light_energy = 1.6
-	for l: Light3D in [down, round, over]: l.light_color = WARM; l.shadow_enabled = true; l.light_size = 0.10; l.shadow_bias = 0.03; if l.get_parent() == null: _lamps.add_child(l)
+	for l: Light3D in [down, round, over]: l.light_color = WARM; l.shadow_enabled = true; l.shadow_blur = Hall.SOFT; l.shadow_bias = 0.03; if l.get_parent() == null: _lamps.add_child(l)
 	for l: Node in _lamps.get_children(): if l is Light3D: (l as Light3D).shadow_caster_mask &= ~SHUTS
 	game.sun.light_cull_mask &= ~MillGateRoom.UNSUNNED
 
@@ -355,6 +355,18 @@ func dream_time() -> bool: return game.dream.shut > 0.5
 
 ## The cutter on the weld: whoever is behind it says what they think of that, once.
 func cut() -> void: if _hard <= 0.0: _hard = HARD; game.air.at("knock", AT + Vector3(0.4, 1.3, 0.4), 1.3, 0.55, 40.0); game.air.tremor = maxf(game.air.tremor, 0.35)
+
+
+## Somebody has knocked who is not the one they will open to. As often as the door asks for, and they do not knock back: a chair goes over the floor
+## in there, close by, and a cup is set down.
+const ASKED := 3
+const LISTENS := 3.0
+var heard := 0
+var _raps := 0
+var _rap_at := 0.0
+func rapped() -> void:
+	_raps = _raps + 1 if game._clock - _rap_at < LISTENS else 1; _rap_at = game._clock
+	if _raps == ASKED and not game.sim.forty.opened() and _says.is_empty(): heard += 1; _says = [[2.4, "scrape", 0.7, 0.6, 0.3], [4.0, "cup", 0.6, 0.8, 0.8]]
 
 
 func hears(e: Dictionary) -> void:

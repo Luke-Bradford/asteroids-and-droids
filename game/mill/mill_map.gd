@@ -14,7 +14,7 @@ const MACHINES := {
 	"grinder": {"name": "Grinder", "piece": "Maw", "at": Vector3(-19.9, 0, 28.0), "yaw": 90.0, "draws": 6.0, "ports": MAW_PORTS, "about": "Rubbish on the plates slides in. The ship takes it apart and keeps the metal, copper, chips and resin."},
 	"grinder2": {"name": "Far grinder", "piece": "Maw", "at": Vector3(-19.9, 0, 76.0), "yaw": 90.0, "draws": 6.0, "ports": MAW_PORTS, "about": "Another mouth of the same ship. It fills the same store."},
 	"printer": {"name": "Printer", "piece": "Give", "at": Vector3(-19.9, 0, 36.0), "yaw": 90.0, "draws": 3.0, "ports": [[Vector3(1.64, 0.60, 2.158), 0.0], [Vector3(1.40, 0.60, 2.158), 0.0]], "about": "Ask here, and the ship makes it from what its stores hold."},
-	"hall": {"name": "Hall lights", "piece": "Panel", "stand": true, "at": Vector3(-15.4, 0, 42.4), "yaw": 90.0, "draws": 4.0, "ports": PANEL_PORTS, "part": "PartFuse", "slot": Vector3(-0.17, 1.02, 0.29), "about": "Twelve banks of lamps, all the way down the hall."},
+	"hall": {"name": "Hall lights", "piece": "Panel", "stand": true, "at": Vector3(-15.4, 0, 42.4), "yaw": 90.0, "draws": 4.0, "ports": PANEL_PORTS, "part": "PartFuse", "slot": Vector3(-0.17, 1.02, 0.235), "lamp": "SeatLamp", "about": "Twelve banks of lamps, all the way down the hall."},
 	"coolant": {"name": "Cold windows", "piece": "ColdWall", "at": Vector3(6.95, 0, 25.2), "yaw": 180.0, "draws": 3.0, "ports": [[Vector3(-2.45, 0.78, 0.13), 0.0], [Vector3(-2.25, 0.78, 0.13), 0.0]], "part": "Grip", "slot": Vector3(-1.0, 0.95, 0.035), "about": "Shares cold between the two ends of the drum. What one gains, the other loses."},
 	"drive": {"name": "Mill 1 drive", "piece": "Drive", "at": Vector3(3.2, 0, 37.55), "yaw": 0.0, "draws": 12.0, "ports": [[Vector3(0.835, 0.55, 0.12), 90.0], [Vector3(0.835, 0.55, -0.12), 90.0]], "part": "PartRelay", "slot": Vector3(0.41, 1.60, 0.42), "about": "Turns the ring that turns the mill."},
 	"post1": {"name": "Bus post 1", "piece": "Post", "at": Vector3(-4.9, 0, 43.0), "yaw": -90.0, "ports": POST_PORTS, "about": "Joins cables. Live once a mill feeds the bus."},
@@ -83,6 +83,9 @@ const ITEMS := {
 	"JunkRack": ["Control rack", 34.0, false, {"metal": 2, "chips": 3}, "Scrap"],
 	"JunkCase": ["Supply case", 7.0, false, {"resin": 3}, "Scrap"],
 	"JunkBeam": ["Walkway beam", 18.0, false, {"metal": 3}, "Scrap"],
+	"JunkBoot": ["Left boot", 1.4, true, {"resin": 1}, "Somebody stepped out of it"],
+	"JunkBootRight": ["Right boot", 1.4, true, {"resin": 1}, "Somebody took it off"],
+	"Breather": ["Breathing set", 5.5, false, {"resin": 1, "metal": 1}, "An hour of air, once"],
 	"SledLeft": ["Half a sled", 60.0, false, {"metal": 5}, "Heavy scrap"],
 	"SledRight": ["Half a sled", 60.0, false, {"metal": 5}, "Heavy scrap"],
 	"SledKeel": ["Sled keel", 48.0, false, {"metal": 4}, "Heavy scrap"],
@@ -94,13 +97,13 @@ const ITEMS := {
 	"Table": ["Table", 85.0, false, {"metal": 3}, "Shut"],
 	"Bars": ["Bundle of bars", 211.0, false, {"metal": 12}, "What the ship was built to make"],
 	"Flask": ["Cold flask", 14.0, false, {"metal": 2}, "Carries cold from the windows"],
-	"Canister": ["Hydride canister", 12.0, false, {"metal": 3}, "Grey powder that holds gas the way a sponge holds water"],
+	"Canister": ["Hydride canister", 12.0, false, {"metal": 3}, "Grey powder, soaked with gas. It is what the generator burns"],
 	"CableCoil": ["Cable, 15 m", 5.0, true, {"copper": 2, "resin": 1}, "Joins one socket to another"],
 	"Gyre": ["Flywheel", 22.0, false, {"metal": 2, "copper": 2}, "Carries power by hand. Fits any socket"],
 	"PartFuse": ["Hall fuse", 1.0, true, {"copper": 1}, "For the hall lights"],
 	"Grip": ["Padded grip", 2.0, true, {"metal": 1}, "For a cold line"],
 	"PartRelay": ["Phase relay", 1.5, true, {"chips": 1}, "For a mill drive"],
-	"Husk": ["Dead climber", 21.0, false, {"metal": 2, "copper": 1, "chips": 2}, "Another make of droid"],
+	"Husk": ["Dead climber", 21.0, false, {"metal": 2, "copper": 1, "chips": 2}, "Another make of droid, and whole. The ship could learn from it"],
 	"OreIron": ["Iron ore", 19.0, false, {"metal": 4}, "What the ship was built to eat"],
 	"OreCopper": ["Copper ore", 18.0, false, {"copper": 4}, "What the ship was built to eat"],
 	"OreIce": ["Dirty ice", 9.0, false, {"resin": 1}, "Alcohol and ammonia are frozen in it. The pilot can live on those"],
@@ -134,9 +137,9 @@ const ITEMS := {
 ## Too heavy to lift: these are dragged to a mouth, or cut open where they stand for what is inside. A list
 ## within the list is a choice, different from one to the next.
 const INTO := {
-	"Crate": ["JunkPanel", ["JunkMotor", "JunkCase", "CableCoil", "JunkBox", "JunkCoil"]],
+	"Crate": [["JunkPanel", "JunkCase", "JunkFan", "JunkPipe"], ["JunkMotor", "JunkCase", "CableCoil", "JunkBox", "JunkCoil"]],
 	"Bin": ["JunkPanel", "JunkPipe", ["JunkCoil", "JunkBeam"]],
-	"Lockers": ["JunkPanel", "JunkPanel", ["JunkBox", "JunkCase"]],
+	"Lockers": ["JunkPanel", ["JunkPanel", "JunkChair"], ["JunkBox", "JunkCase"]],
 	"Couch": ["JunkChair", "JunkChair"],
 	"Table": ["JunkPanel", "JunkPipe"],
 }
@@ -172,12 +175,13 @@ const GYRE_AT := Vector3(-12.6, 0.4, 63.0)
 const GYRE_LEFT := 0.35
 
 ## Everything lying about when M-1 wakes: kind, place, yaw.
+const BOOT := "JunkBoot"
 const LYING: Array = [
 	# Piled in the gap at the head of the stair.
 	["JunkRack", Vector3(-14.2, 8.75, 5.3), 12.0], ["JunkPanel", Vector3(-13.6, 8.5, 4.6), 70.0], ["JunkBeam", Vector3(-13.9, 8.3, 4.2), 8.0], ["JunkChair", Vector3(-14.8, 8.6, 4.5), 150.0], ["JunkCase", Vector3(-13.3, 8.3, 5.1), 30.0],
 	["Canister", Vector3(-16.6, 8.4, 2.4), 0.0], ["JunkBox", Vector3(-3.2, 8.3, 2.0), 20.0], ["JunkFan", Vector3(3.0, 8.5, 2.2), 40.0], ["CableCoil", Vector3(-10.3, 8.1, 1.7), 0.0],
 	# The floor by the pilot and the grinder.
-	["Canister", Vector3(-7.6, 0.4, 20.2), 0.0], ["CableCoil", Vector3(-7.4, 0.15, 15.6), 0.0], ["CableCoil", Vector3(-11.0, 0.15, 30.6), 0.0], ["JunkCoil", Vector3(-9.2, 0.4, 22.6), 60.0], ["JunkMotor", Vector3(-10.0, 0.4, 24.2), 25.0], ["JunkDrum", Vector3(-17.0, 0.6, 12.4), 0.0], ["JunkDrum", Vector3(-16.7, 0.6, 13.4), 40.0], ["Crate", Vector3(-12.6, 0.02, 21.4), 12.0],
+	["Canister", Vector3(-7.6, 0.4, 20.2), 0.0], ["CableCoil", Vector3(-7.4, 0.15, 15.6), 0.0], ["CableCoil", Vector3(-15.9, 0.15, 33.0), 40.0], ["CableCoil", Vector3(8.75, 1.10, 1.28), 15.0], ["JunkCoil", Vector3(-9.2, 0.4, 22.6), 60.0], ["JunkMotor", Vector3(-10.0, 0.4, 24.2), 25.0], ["JunkDrum", Vector3(-17.0, 0.6, 12.4), 0.0], ["JunkDrum", Vector3(-16.7, 0.6, 13.4), 40.0], ["Crate", Vector3(-12.6, 0.02, 21.4), 12.0],
 	["JunkPipe", Vector3(-10.6, 0.4, 14.2), 100.0], ["JunkCase", Vector3(-8.8, 0.4, 12.6), 15.0], ["JunkBox", Vector3(-2.2, 0.4, 13.4), 200.0], ["JunkPanel", Vector3(1.2, 0.5, 15.4), 20.0], ["JunkFan", Vector3(6.2, 0.5, 13.8), 70.0], ["JunkChair", Vector3(9.4, 0.5, 17.2), 220.0],
 	["JunkBeam", Vector3(-9.6, 0.3, 34.0), 80.0], ["JunkRack", Vector3(-13.6, 0.8, 38.4), 190.0], ["JunkCoil", Vector3(-12.4, 0.4, 45.0), 10.0], ["Canister", Vector3(-9.0, 0.4, 47.6), 0.0], ["CableCoil", Vector3(-3.6, 0.15, 41.4), 0.0], ["CableCoil", Vector3(2.4, 0.15, 42.0), 0.0],
 	["JunkBox", Vector3(11.6, 0.4, 40.6), 130.0], ["JunkMotor", Vector3(12.4, 0.4, 38.2), 60.0], ["JunkPipe", Vector3(13.6, 0.4, 30.0), 10.0], ["JunkCase", Vector3(14.2, 0.4, 25.8), 50.0],
@@ -190,6 +194,10 @@ const LYING: Array = [
 	["CableCoil", Vector3(2.6, 0.15, 103.6), 0.0], ["JunkCase", Vector3(-3.8, 0.4, 101.0), 0.0],
 	# Under the garden: what was stowed on the last of the wheels once nobody meant to turn it again.
 	["Crate", Vector3(-2.65, -8.1, 148.9), 14.0], ["Crate", Vector3(0.35, -8.1, 148.7), 62.0], ["JunkMotor", Vector3(-0.7, -8.2, 150.95), 30.0], ["CableCoil", Vector3(6.0, -8.85, 135.4), 0.0], ["Canister", Vector3(-4.6, -8.6, 134.6), 0.0],
+	# One left boot, a step before the plates of the first mouth, its toe towards it. On them the mouth would have it as soon as it woke.
+	[BOOT, Vector3(-11.0, 0.03, 27.2), 90.0],
+	# And what whoever sat in the cabin left there.
+	["JunkBootRight", Vector3(16.3, 8.18, 37.2), 130.0], ["Breather", Vector3(16.9, 8.20, 39.5), 200.0],
 ]
 ## What stopped the works, laid out on a cloth on the crew's counter: kind, place on the counter, yaw on it.
 const KEPT: Array = [["PartFuse", Vector3(-0.31, 0.965, 0.06), 4.0], ["PartRelay", Vector3(-0.07, 0.965, 0.07), -3.0], ["Grip", Vector3(0.26, 0.960, 0.02), 8.0]]
@@ -199,8 +207,12 @@ const WRECKS := {
 	"car1": {"at": Vector3(-1.2, 0.0, 25.0), "yaw": 24.0, "roll": 0.0, "blocks": "drive"},
 	"car2": {"at": Vector3(0.0, 0.0, 93.88), "yaw": -90.0, "roll": 0.0, "blocks": "blast"},
 }
+## What is said when one is gone from where it was.
+const CLEARED := {"car1": "Nothing is jammed under the mill now.", "car2": "The doors' track is clear."}
 ## Each sled's pieces: model, place, weight on the cutter in seconds.
 const CAR: Array = [["SledLeft", Vector3.ZERO, 1.6], ["SledRight", Vector3.ZERO, 1.6], ["SledCell", Vector3(-0.60, 0, 0), 1.2], ["SledCell", Vector3(0.60, 0, 0), 1.2], ["SledKeel", Vector3.ZERO, 1.6]]
+## Each lid clamps the cell under it: cut the lid and both are loose.
+const CLAMPS := {0: 2, 1: 3}
 ## Where a flask stands to be filled, beside the cold windows, and where the last load lay on the sled at the door.
 const FLASK_AT := Vector3(2.35, 0.0, 0.40)
 const LOADED: Array[Vector3] = [Vector3(0.0, 0.440, 93.32), Vector3(0.0, 0.440, 94.44)]
@@ -226,6 +238,40 @@ static func wreck() -> Dictionary:
 	var joins := [[0, 1, lies], [0, 2, on.call(-14.9)], [1, 3, back], [0, 4, tore], [0, 5, tore], [4, 6, Vector3(-16.6, 6.7, 48.7)], [5, 7, Vector3(-16.6, 6.7, 61.1)], [1, 8, front], [9, 10, drape], [0, 10, over], [10, 11, over], [1, 11, front.lerp(back, 0.42)]]
 	var pins: Array = MillSteel.weld(top, Vector3.UP) + MillSteel.weld(foot - Vector3(0, 0.3, 0), Vector3.UP) + MillSteel.weld(prop, Vector3.UP) + MillSteel.weld(stay, Vector3.UP) + MillSteel.weld(Vector3(-16.95, 7.72, 48.7), Vector3.UP) + MillSteel.weld(Vector3(-16.95, 7.72, 61.1), Vector3.UP)
 	pins.append({"at": WINCH, "holds": 16000.0, "to": "winch"}); pins.append({"at": Vector3(-16.9, 7.7, 51.2), "holds": 900.0, "to": "hull"}); return MillSteel.whole(parts, joins, pins)
+
+
+## Whether there is anything to say of a thing when it is first picked up: of scrap there is not.
+static func tells(kind: String) -> bool: return ITEMS[kind][4] not in ["Scrap", "Heavy scrap", "Shut"]
+
+
+## Doors nobody is going to open, and other things there is no use for but to have them in hand, and what there is to say for it: the middle of each, how far it reaches, and the words.
+const SHUT: Array = [
+	[Vector3(-9.0, 9.1, 0.8), Vector3(0.8, 1.3, 0.8), "Shut from the crew's side. The way round is down the hall."],
+	[Vector3(9.0, 9.1, 0.8), Vector3(0.8, 1.3, 0.8), "Stuck fast. The frame has moved."],
+	[Vector3(-1.02, 1.1, 0.5), Vector3(0.7, 1.3, 0.6), "Bolted on the far side. The pipes behind it have no room for anyone now."],
+	[Vector3(-19.3, 1.1, 44.0), Vector3(1.3, 1.3, 0.9), "Locked. It opens from the other side."],
+	[Vector3(19.3, 1.1, 68.0), Vector3(1.3, 1.3, 0.9), "Locked. It opens from the other side."],
+	[Vector3(-19.3, 9.1, 60.0), Vector3(1.3, 1.3, 0.9), "Locked. It opens from the other side."],
+	# What the crew left along the wall of their hall, alcove by alcove, as tools/blender/quarters.py has it.
+	[Vector3(13.4, 1.3, 110.5), Vector3(0.9, 1.2, 2.1), "Taken off and left. Whoever these belonged to went somewhere warm."],
+	[Vector3(13.4, 1.8, 119.2), Vector3(0.9, 0.6, 0.85), "Seed, in paper. Every packet has a year on it, and the last of them are all in one hand."],
+	[Vector3(13.4, 1.8, 127.0), Vector3(0.9, 0.6, 0.6), "There is a gap on the shelf beside it, one book wide. Somebody did as they were told."],
+	[Vector3(13.4, 1.8, 124.9), Vector3(0.9, 0.6, 1.5), "The pages have grown together. Nothing here opens any more."],
+	[Vector3(13.4, 1.7, 130.5), Vector3(0.9, 0.5, 2.1), "Every cup hangs over its own number."],
+	[Vector3(13.4, 1.8, 136.9), Vector3(0.9, 0.6, 0.7), "Emptied, and then wiped clean."],
+	[Vector3(13.4, 1.8, 139.1), Vector3(0.9, 0.7, 0.75), "A hatch lid, a cable tray and four winding wires. It is nearly in tune.", "note"],
+	[Vector3(13.4, 1.8, 140.9), Vector3(0.9, 0.6, 1.0), "T. made a move and left word of it. Nobody has answered."],
+	[Vector3(13.4, 1.4, 145.5), Vector3(0.9, 1.1, 2.1), "Locked. What is in there is nobody's business but theirs."],
+	[Vector3(13.4, 1.8, 150.5), Vector3(0.9, 0.6, 2.1), "A place for everybody's blanket. One of them was not wanted."],
+	[Vector3(13.4, 1.8, 155.4), Vector3(0.9, 0.6, 2.1), "Each tool is drawn round, so that one that is gone can be seen to be."],
+	[Vector3(0.24, 0.05, 156.95), Vector3(0.28, 0.2, 0.28), "Water, to the brim, and clean. Nobody poured that a hundred years ago.", "drip"],
+]
+
+
+## What a thing says to whoever tries it at `p`, and how it sounds if not like a knock on a plate: [words, sound], or nothing.
+static func shut(p: Vector3) -> Array:
+	for d: Array in SHUT: var off := (p - (d[0] as Vector3)).abs(); if off.x < d[1].x and off.y < d[1].y and off.z < d[1].z: return [d[2], d[3] if d.size() > 3 else ""]
+	return []
 
 
 ## Lengths lying about that nobody has a use for yet: shape, metres, place, yaw.
@@ -255,4 +301,5 @@ static func port(id: String, n: int) -> Transform3D:
 	var b := turn * Basis(Vector3.UP, deg_to_rad(list[n][1])); return Transform3D(b, at + turn * (list[n][0] as Vector3))
 
 
-static func ports(id: String) -> int: return 3 if id in ["ring", "phases"] else (MACHINES[id].ports as Array).size()
+## How many sockets it has. What is looked at need not be a machine of the hall at all: the loader has none.
+static func ports(id: String) -> int: return 3 if id in ["ring", "phases"] else (MACHINES[id].ports as Array).size() if MACHINES.has(id) else 0

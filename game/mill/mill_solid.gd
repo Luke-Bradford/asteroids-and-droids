@@ -5,6 +5,8 @@ extends RefCounted
 
 ## What nobody can bump into and a lamp still falls on: somebody who is only seen. A lamp asks for this, and turns itself down for them.
 const SEEN := 1 << 15
+## And one that stops nothing but a body on two legs: the hand's room behind a rail, where it could get in and never out. Six legs go there as they like.
+const LEGS := 1 << 6
 
 static var _shapes := {}
 
@@ -70,11 +72,14 @@ static func build(on: Node3D, hall: MillHall, crew: Commons) -> void:
 	# The left wall stands open to eight metres where the ship's mouths and altar are; those are solid to their own shape.
 	# The right wall has two ways through it: the port, and the mouth. Each is solid to its own shape round the hole.
 	for r: Array in [[-2.0, 18.45, 0.0, 33.0], [21.55, 40.6, 0.0, 33.0], [47.4, 98.0, 0.0, 33.0], [18.45, 21.55, 3.2, 33.0], [40.6, 47.4, 7.9, 33.0]]: box(on, Vector3(3, r[3] - r[2], r[1] - r[0]), Vector3(19.95, (r[2] + r[3]) * 0.5, (r[0] + r[1]) * 0.5))
-	box(on, Vector3(3, 26, 100), Vector3(-19.95, 20.5, 48))
+	# Where the breathing sets hang the wall is as deep as it looks, for hands: a body still stops at its pipes.
+	for r: Array in [[-2.0, 1.5, 7.5, 33.5], [4.3, 98.0, 7.5, 33.5], [1.5, 4.3, 7.5, 8.6], [1.5, 4.3, 10.5, 33.5]]: box(on, Vector3(3, r[3] - r[2], r[1] - r[0]), Vector3(-19.95, (r[2] + r[3]) * 0.5, (r[0] + r[1]) * 0.5))
+	box(on, Vector3(1.3, 1.9, 2.8), Vector3(-20.8, 9.55, 2.9)); box(on, Vector3(0.2, 1.9, 2.8), Vector3(-18.55, 9.55, 2.9)).collision_layer = MillReclaim.KEEP_OUT
 	for r: Array in [[-2.0, 24.6], [39.4, 72.6], [79.4, 98.0]]: box(on, Vector3(3, 8.6, r[1] - r[0]), Vector3(-19.95, 3.4, (r[0] + r[1]) * 0.5))
 	box(on, Vector3(40, 34, 1), Vector3(0, 16, 0.05)); box(on, Vector3(18, 18, 0.6), Vector3(0, 23.9, 95.7)); box(on, Vector3(20, 1, 14), Vector3(0, -0.5, 104)); box(on, Vector3(18, 0.4, 14), Vector3(0, 15.0, 103))
-	# Under the landing: three racks, the spare length of ring, a bench and lockers.
-	for r: Array in [[-10.75, -1.85, 1.9], [0.35, 5.15, 1.5], [7.9, 12.85, 1.9]]: box(on, Vector3(r[1] - r[0], r[2], 1.25), Vector3((r[0] + r[1]) * 0.5, r[2] * 0.5, 1.17))
+	# Under the landing: three racks, the spare length of ring, a bench one can lay things on, lockers, and the ladder to the hoist.
+	box(on, Vector3(0.50, 7.0, 0.46), Vector3(7.38, 3.5, 0.78))
+	for r: Array in [[-10.75, -1.85, 1.9], [0.35, 5.15, 1.5], [7.9, 11.3, 0.945], [11.3, 12.85, 1.9]]: box(on, Vector3(r[1] - r[0], r[2], 1.25), Vector3((r[0] + r[1]) * 0.5, r[2] * 0.5, 1.17))
 	# Balcony, stair, walkways.
 	box(on, Vector3(40, 0.3, 5.1), Vector3(0, 7.85, 3.35)); var slope := atan2(8.0, 8.0); var long := 8.0 * sqrt(2.0)
 	box(on, Vector3(2.20, 0.2, long), Vector3(-14, 4.0 - 0.10, 9.95 - 0.05), Vector3(slope, 0, 0))
@@ -83,15 +88,20 @@ static func build(on: Node3D, hall: MillHall, crew: Commons) -> void:
 	box(on, Vector3(0.75, 1.15, 0.08), Vector3(-11.625, 8.55, 5.84)); box(on, Vector3(22.70, 1.15, 0.08), Vector3(2.65, 8.55, 5.84))
 	for r: Array in [[-15.60, 0.86], [-12.42, 0.86], [-16.42, 0.86], [15.4, 2.9]]: box(on, Vector3(r[1], 1.15, 0.08), Vector3(r[0], 8.55, 5.84))
 	for s: float in [-1.0, 1.0]:
-		box(on, Vector3(1.75, 0.25, 90), Vector3(s * 17.65, 7.875, 50.8)); box(on, Vector3(0.08, 1.15, 88.2), Vector3(s * 16.86, 8.55, 49.9))
+		box(on, Vector3(1.75, 0.25, 90), Vector3(s * 17.65, 7.875, 50.8))
+		# Its rail stops at the cabin and goes on behind it.
+		for r: Array in ([[5.8, 94.0]] if s < 0.0 else [[5.8, 34.75], [41.25, 94.0]]): box(on, Vector3(0.08, 1.15, r[1] - r[0]), Vector3(s * 16.86, 8.55, (r[0] + r[1]) * 0.5))
 	for z: float in [43.0, 67.0]: box(on, Vector3(34, 0.2, 1.7), Vector3(0, MillHall.LEVEL + 3.3, z + 0.8))
-	box(on, Vector3(4.0, 6.2, 6.6), Vector3(16.75, 8.9, 38))
+	# The cabin: a floor a step up, with a slope to either door, and under it the beams it hangs on. Its walls are solid to their own shape.
+	box(on, Vector3(3.5, 0.17, 6.4), Vector3(16.7, 8.085, 38)); box(on, Vector3(3.0, 1.9, 6.0), Vector3(15.9, 6.95, 38)); for s: float in [-1.0, 1.0]: box(on, Vector3(1.6, 0.06, 0.62), Vector3(17.43, 8.055, 38 + s * 3.42), Vector3(s * 0.28, 0, 0))
+	# In it the desk, flat and then up to the glass; the lockers; and the chair, turned half away, with its back let down.
+	for e: Array in MillCabin.STANDS: var t: Transform3D = MillCabin.room() * (e[1] as Transform3D); box(on, e[0], t.origin, t.basis.get_euler())
 	# The mills.
 	for z in MillHall.MILLS:
 		# The drum, and the rim of its cold end. Solid right through, for things are swung against them.
 		for r: Array in [[0.0, 5.7, 11.4], [-5.65, 6.04, 2.0]]: var c := box(on, Vector3.ONE, Vector3(MillHall.MILL_X + r[0], MillHall.DRUM_UP, z), Vector3(0, 0, PI / 2)); var s := CylinderShape3D.new(); s.radius = r[1]; s.height = r[2]; (c.get_child(0) as CollisionShape3D).shape = s
 	for m: MeshInstance3D in hall.find_children("*", "MeshInstance3D", false, false):
-		for name: String in ["MillBase", "Stator", "WallPort", "PortWall", "Mouth", "MouthWall", "RingHold", "RingBreak", "Trunk"]:
+		for name: String in ["MillBase", "Stator", "WallPort", "PortWall", "Mouth", "MouthWall", "RingHold", "RingBreak", "Trunk", "Cabin", "WatchPanes"]:
 			if m.mesh == hall.pieces[name]: like(m)
 	# The crew's side.
 	var z := crew.position.z

@@ -22,8 +22,11 @@ func _over() -> void:
 	for p: Vector3 in [Vector3(16.2, 1.4, 44.0), Vector3(17.6, -0.6, 44.0), Vector3(19.2, 0.6, 44.0), Vector3(20.6, 3.4, 44.0)]: await ahead_to(p, func() -> bool: return g.body.position.x > p.x - 0.3, 6.0); print("   ", where())
 	check(await ahead_to(Vector3(24.0, 1.2, 44.0), func() -> bool: return g.body.position.x > 21.95, 6.0), "through the mouth: " + where()); await idle(0.3); _still("gap")
 	await put(Vector3(24.4, 0.3, 12.0)); await idle(1.0); g.yaw = PI / 2; check(await ahead(func() -> bool: return g.body.position.y > 6.0, 12.0), "up the outside of the ship: " + where()); check(g.climb.frame.y.x > 0.6, "standing out from it"); await idle(0.4); _still("hull")
-	await small(Vector3(13.2, 0.05, 44.0)); g._be("walker"); g.yaw = -PI / 2; key(KEY_W, true); for k in 5: await idle(0.5); await tap(KEY_SPACE)
-	key(KEY_W, false); check(g.body.position.x < 17.6, "a walker does not get up into it: " + where())
+	# A walker may hop over the ring that stands in the hall, and then it is at the foot of the one in the wall: there is no way out by there but for what climbs.
+	for z: float in [43.0, 44.0, 45.0]:
+		await small(Vector3(13.2, 0.05, z)); g._be("walker"); g.yaw = -PI / 2; key(KEY_W, true); var far := 0.0
+		for k in 9: await idle(0.5); await tap(KEY_SPACE); far = maxf(far, g.body.position.x)
+		key(KEY_W, false); check(far < 20.0, "a walker does not get out by it: %.1f, %s" % [far, where()])
 
 
 ## Everything by hand: wire the lance and the intake to the bus, throw both, and see metal come of it. Then look through the lance.

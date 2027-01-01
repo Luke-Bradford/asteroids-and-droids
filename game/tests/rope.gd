@@ -53,6 +53,15 @@ func _initialize() -> void:
 	await physics_frame; await physics_frame
 	var r := _rope(15.0, Vector3(0, 0.55, 0), Vector3(0.6, 1.1, 0.6)); var bad := _drag(r, [Vector3(0.1, 1.15, 3.6), Vector3(0.1, 1.15, 9.0)] as Array[Vector3]); ok(bad < MillRope.TAUT, "slack comes over a bin: stretched to %.3f" % bad); r.free()
 	r = _rope(15.0, Vector3(6, 0.55, 0), Vector3(6.6, 1.1, 0.6)); bad = _drag(r, [Vector3(6, 1.15, 12.0)] as Array[Vector3]); ok(bad < MillRope.TAUT, "and across open floor: %.3f" % bad); bad = _drag(r, [Vector3(6, 1.15, 16.5)] as Array[Vector3]); ok(bad > MillRope.TAUT, "but it does end: %.3f" % bad); r.free()
+	# Drawn tight and plugged in, it gives a little and lies down. In a hand again it is as long as it was.
+	for to: Vector3 in [Vector3(6, 1.15, 14.9), Vector3(13.2, 1.15, 12.8), Vector3(6, 1.15, 15.6)]:
+		r = _rope(15.0, Vector3(6, 0.55, 0), Vector3(6.6, 1.1, 0.6)); _drag(r, [to] as Array[Vector3]); var up := func() -> int: return Array(r.at).filter(func(q: Vector3) -> bool: return q.y > 0.10).size()
+		for k in 60: r.step(1.0 / 60.0, root.world_3d.direct_space_state)
+		var stood: int = up.call(); r.eases = true; r.wake(); var slept := -1.0
+		for k in 360: r.step(1.0 / 60.0, root.world_3d.direct_space_state); if slept < 0.0 and r.asleep(): slept = k / 60.0
+		ok(stood > r.at.size() * 0.6, "drawn tight it stands off the floor: %d of %d" % [stood, r.at.size()]); ok(up.call() < r.at.size() * 0.55, "plugged in it lies down: %d of %d still up" % [up.call(), r.at.size()]); ok(slept > 0.0 and slept < 6.0, "and is still after %.1f s" % slept)
+		r.eases = false; r.wake(); for k in 120: r.step(1.0 / 60.0, root.world_3d.direct_space_state)
+		print("  up ", stood, " then ", up.call()); ok(r.long() < 15.02, "taken up again it is its own length: %.2f" % r.long()); r.free()
 	# Left alone it drops, lies flat and stays there: on open floor, over a step, and among rocks.
 	for x: float in [-4.0, -4.6]: _solid(Vector3(0.5, 0.3, 0.6), Vector3(x, 0.15, 6.0 + x))
 	for k in 24: MillSolid.box(place, Vector3(0.35, 0.2, 0.3), Vector3(-12.0 + (k % 6) * 0.5, 0.04 + 0.03 * (k % 4), 2.0 + (k / 6) * 0.7), Vector3(k * 0.4, k, k * 0.7))

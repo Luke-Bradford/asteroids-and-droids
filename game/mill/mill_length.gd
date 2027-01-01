@@ -34,6 +34,7 @@ func setup(_hall: MillHall, n: int, what: Dictionary) -> void:
 		if p.p in ["girder", "beam", "stave", "plank", "gore"]: var b := BoxShape3D.new(); b.size = h; c.shape = b
 		else: var r := CylinderShape3D.new(); r.radius = h.y * 0.5; r.height = p.l; c.shape = r; c.transform.basis *= Basis(Vector3.BACK, PI / 2)
 		add_child(c)
+		if p.p == "lead" and p.full: _runs(p)
 		if p.p == "chain": var m := MultiMeshInstance3D.new(); m.multimesh = SteelMesh.chain(p); m.material_override = Hall.paint("iron", true, 0.4); m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(m); _chains.append([m, p])
 	size = 0.0
 	for p: Dictionary in steel.parts: size = maxf(size, (p.at as Vector3).length() + p.l * 0.5)
@@ -42,7 +43,26 @@ func setup(_hall: MillHall, n: int, what: Dictionary) -> void:
 	MillBoats.lamps(self, steel); freeze_mode = RigidBody3D.FREEZE_MODE_STATIC; transform = Transform3D(Basis(what.turn as Quaternion), what.at); can_sleep = true; body_entered.connect(_touched); if MillPick.out(position): _lit(); afloat()
 
 
+## What runs through a lead shows on it, as on any cable, for as long as what it feeds is on.
+const TURNS := 2.2
+var _live: Array = []
+func _runs(p: Dictionary) -> void:
+	var m := MeshInstance3D.new(); var at := PackedVector3Array(); var uv := PackedVector2Array(); var many := maxi(2, ceili(p.l / 0.05)); var r: float = MillSteel.half(p).y + 0.0015; var of := Transform3D(Basis(p.turn as Quaternion), p.at)
+	# Three of them, so that one is to be seen from wherever one stands.
+	for strand in 3:
+		for k in many:
+			for q: Array in [[0, -1.0], [0, 1.0], [1, -1.0], [1, -1.0], [0, 1.0], [1, 1.0]]:
+				var x: float = p.l * (float(k + int(q[0])) / many - 0.5); var a: float = (p.run + x) * TURNS + float(q[1]) * 0.22 + strand * TAU / 3.0
+				at.append(of * (SteelMesh._bend("lead", p.run + x) + Vector3(x, 0, 0) + Vector3(0, cos(a), sin(a)) * r)); uv.append(Vector2(q[1], p.run + x))
+	var all: Array = []; all.resize(Mesh.ARRAY_MAX); all[Mesh.ARRAY_VERTEX] = at; all[Mesh.ARRAY_TEX_UV] = uv; var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all); m.mesh = mesh
+	var skin := ShaderMaterial.new(); skin.shader = load("res://kit/live_line.gdshader"); m.material_override = skin; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.visible = false; add_child(m); _live.append([m, p])
+func carries(on: bool) -> void: for l: Array in _live: (l[0] as MeshInstance3D).visible = on and l[1].full
+func shows_live() -> bool: return _live.any(func(l: Array) -> bool: return (l[0] as MeshInstance3D).visible)
+
+
 func _exit_tree() -> void: _unpin()
+## Of part `k`, the place nearest to `p`. Its shapes are its parts, in the same order.
+func nearest(k: int, p: Vector3) -> Vector3: var q: Dictionary = steel.parts[k]; var along := Basis(q.turn as Quaternion).x * (q.l as float) * 0.5; return to_global(Geometry3D.get_closest_point_to_segment(to_local(p), (q.at as Vector3) - along, (q.at as Vector3) + along))
 func pinned() -> bool: return not (steel.pins as Array).is_empty()
 
 
@@ -64,6 +84,13 @@ func hang(raised: float) -> void:
 
 ## Only what is fixed to the ship. A chain that hangs from the hoist holds nothing still.
 func _fixed() -> Dictionary: return MillSteel.whole(steel.parts, steel.joins, (steel.pins as Array).filter(func(p: Dictionary) -> bool: return p.to == "hull"))
+## Every place where it is fast to the ship. Three pins side by side are one foot.
+const FOOT := 0.4
+func feet() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for p: Dictionary in _fixed().pins: var at: Vector3 = p.at; if not out.any(func(q: Vector3) -> bool: return q.distance_to(at) < FOOT): out.append(at)
+	for k in out.size(): out[k] = to_global(out[k])
+	return out
 func on_winch() -> bool: return (steel.pins as Array).any(func(p: Dictionary) -> bool: return p.to == "winch")
 
 
@@ -86,10 +113,23 @@ func _strong() -> Array[float]:
 ## Asked of every steel at every tick, and the answer is the last one unless something has moved, warmed or been set down.
 var _asked: Array = []
 func _judge(extra: Array) -> void:
-	var strong := _strong(); var ask := [global_basis, falls, extra.duplicate(true), strong]
+	var strong := _strong(); var ask := [global_basis, falls, extra.duplicate(true), strong, hauled]
 	if ask == _asked: return
-	_asked = ask; var l := MillSteel.loads(steel, global_basis, extra, MillSteel.G * falls, strong); worst = 0.0; _hardest = -1
+	_asked = ask; worst = 0.0; _hardest = -1
+	if hauled > 0.0: _judge_hauled(extra, strong); return
+	var l := MillSteel.loads(steel, global_basis, extra, MillSteel.G * falls, strong)
 	for k: int in strong.size(): var f: float = l.each[k] / strong[k]; if f > worst: worst = f; _hardest = k
+
+
+## With the hoist pulling at its chain, in kilograms, what holds it to the ship has that to bear as well, and the chain holds nothing.
+var hauled := 0.0
+func _judge_hauled(extra: Array, strong: Array[float]) -> void:
+	var of := PackedInt32Array(); var some: Array[float] = []; var pins: Array = []; var all := extra.duplicate()
+	for k: int in strong.size():
+		if steel.pins[k].to == "winch": all.append([steel.pins[k].at, -hauled])
+		else: of.append(k); some.append(strong[k]); pins.append(steel.pins[k])
+	var l := MillSteel.loads(MillSteel.whole(steel.parts, steel.joins, pins), global_basis, all, MillSteel.G * falls, some)
+	for k in of.size(): var f: float = l.each[k] / some[k]; if f > worst: worst = f; _hardest = of[k]
 
 
 ## What stands on it is [place in its own space, kilograms]. A pin that has had more than it can bear for
@@ -130,7 +170,7 @@ func glow(at: Vector3) -> void:
 
 static func heat_skin() -> StandardMaterial3D:
 	var s := StandardMaterial3D.new(); s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.cull_mode = BaseMaterial3D.CULL_DISABLED; s.albedo_color = Color(0, 0, 0); return s
-static func heat_colour(t: float) -> Color: return Color(3.2 * t, 1.15 * t * t, 0.35 * t * t * t * t) * (0.4 + t)
+static func heat_colour(t: float) -> Color: return Color(4.4 * pow(t, 2.6), 1.6 * pow(t, 4.0), 0.5 * pow(t, 6.0))
 
 
 ## Each drawn frame: hot ends cool, cold steel is white with frost, and a chain wound in is no longer there.

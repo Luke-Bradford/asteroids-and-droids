@@ -43,6 +43,7 @@ func _eases() -> void:
 	ok(MillGame.eased(nose) < 0.2, "with its nose on the wall it is well down: %.2f" % MillGame.eased(nose))
 	ok(MillGame.eased(edge) > MillGame.eased(nose) * 2.0 and MillGame.eased(edge) < 1.0, "one thing at the side takes less off it: %.2f" % MillGame.eased(edge))
 	ok(MillGame.eased(in_it) == MillGame.LAMP_LEAST, "and it never goes out")
+	ok(MillGame.eased(open, 0.35) < 0.35, "a rail before its nose, that every look goes past, takes it down as well: %.2f" % MillGame.eased(open, 0.35)); ok(MillGame.eased(open, 1.6) > 0.6, "but one a step off hardly: %.2f" % MillGame.eased(open, 1.6)); ok(MillGame.eased(nose, 0.35) <= MillGame.eased(nose), "and never up")
 
 
 func _pilot() -> void:
@@ -59,6 +60,9 @@ func _trips() -> void:
 	# Nothing left to let go of: the breaker is the last thing there is.
 	s = MillSim.new_game(); s.fit("pilot", item(s, "Canister")); s.items[s.fuel_in(0)].fuel = 0.0; s.lever("pilot"); join(s, "pilot", "printer"); s.unplug(0, 0); s.plug(0, 1, "balcony", 0); var c := s.new_cable("power", 15.0); s.plug(c, 0, "cell", 0); s.plug(c, 1, "printer", 1); run(s, 2)
 	ok(s.live("printer") and not s.tripped, "cell and pilot together"); s._trip(s.net_of("pilot")); ok(s.tripped and s.gives("pilot") == 0.0, "the breaker opens"); ok(s.lever("pilot") == "" and not s.tripped and s.gives("pilot") == 6.0, "and is put back with its own switch")
+	# A thing with its switch on and no power says what it would have lived on.
+	s = MillSim.new_game(); ok("plugged" in s.dark("lance"), "nothing plugged in: " + s.dark("lance")); join(s, "lance", "post2"); ok("Mill 1" in s.dark("lance"), "what lives off the mill says so: " + s.dark("lance")); ok(s.lever("lance") == s.dark("lance"), "at its switch as well")
+	join(s, "pilot", "hall"); ok("generator" in s.dark("hall"), "and what lives off the generator: " + s.dark("hall")); s.fit("pilot", item(s, "Canister")); s.lever("pilot"); ok(s.dark("hall") == "", "with power there is nothing to say")
 
 func _flow() -> void:
 	var s := MillSim.new_game(); s.fit("pilot", item(s, "Canister")); s.lever("pilot"); var a := join(s, "pilot", "grinder"); var b := join(s, "printer", "grinder"); s.lever("grinder"); run(s, 1)
@@ -207,7 +211,7 @@ func _opening() -> void:
 	see.call(); join(s, "grinder", "printer"); see.call(); ok(s.make("PartFuse") == "", "a fuse"); run(s, 5.1); var f := s.in_place("tray_out"); ok(f >= 0, "in five seconds, as ever"); s.take(f); see.call(); s.fit("hall", f); see.call(); join(s, "printer", "hall")
 	# However long it is left like this, the ship leaves a newcomer alone.
 	for k in 2400: s.step(1.0)
-	ok(aims == (["Get some light", "Wake the pilot", "Feed the ship", "Light the hall"] as Array[String]), "the same aims in the same order: %s" % [aims])
+	ok(aims == (["Get some light", "Start the generator", "Feed the ship", "Light the hall"] as Array[String]), "the same aims in the same order: %s" % [aims])
 	var odd := s.events.filter(func(e: Dictionary) -> bool: return e.what not in ["plug", "fit", "lever", "ground", "print", "printed", "first", "spent", "remember"]); ok(odd.is_empty(), "and nothing new has happened: %s" % [odd]); ok(s.power.ailing(s).is_empty() and s.sag("grinder") == 0.0, "nothing ails")
 	ok(s.lever("hall") == "", "the switch"); run(s, 1); ok(s.flags.has("hall") and s.working("hall") and s.sag("hall") == 0.0, "and the hall is lit, at full brightness")
 

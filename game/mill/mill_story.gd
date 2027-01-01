@@ -9,6 +9,10 @@ const LINES := {
 	"wake": "Last entry: 36,891 days ago.",
 	"crew": "Forty-one on the crew list. None of them answers.",
 	"fuse": "The hall fuse had not blown. It was taken out.",
+	"boot": "One left boot. Reported lost, 36,891 days ago.",
+	"boot2": "And the right one. That closes the file.",
+	"cab_in": "Somebody kept watch at that window for nine days. The log has it down as diligence.",
+	"sets": "Breathing sets, four. The count is right again.",
 	"grip": "The grip was unscrewed. The screws were put back.",
 	"relay": "The relay was taken, and the cover closed again after it.",
 	"sled": "That sled did not slide. Its cold was poured away, and it was pushed.",
@@ -18,6 +22,7 @@ const LINES := {
 	"mill": "Standing order 1: the works come first.",
 	"eats": "The great plant failed, and the works ran on for nine days. They asked me to stop on the first.",
 	"feeds": "Forty kilowatts will feed four. There were forty-one.",
+	"rings": "The rings in the throat have hold again. What comes in between them will not touch them.",
 	"row": "The fuse. The relay. The grip. They kept them where I had no hands.",
 	"door": "It is welded, from the other side. The lamp is not mine. Behind it: nineteen degrees.",
 	"gap": "The deck out there did not tear. It was cut, from the far side.",
@@ -70,7 +75,7 @@ const LINES := {
 	"whole": "One note. I had forgotten that it was one note.",
 }
 ## What has to have happened for each: a flag, or something in the rules asked for by name in `_so`.
-const FLAGS := {"wake": "balcony", "slept": "lain", "hauler": "hauler", "mill": "mill", "eats": "fed", "feeds": "commons", "row": "row", "door": "door", "gap": "gap", "crewlock": "crewlock", "dray": "dray", "ticker": "ticker", "under": "under", "brim": "brim", "gallery": "gallery", "fuel": "fuel", "lit": "lit", "pick_tank": "pick_tank", "pick_foot": "pick_foot", "pick_sold": "pick_sold", "pick_waiting": "pick_waiting", "sailed": "sailed", "yards": "yards", "aboard": "aboard", "tuck": "tuck", "given": "given", "board": "board", "cold": "cold", "kettle": "kettle", "bright": "bright", "parasol": MillParasol.SEEN, "sitter": "sitter", "nurse": "nurse", "called": "nurse", "gate": "gate", "turnstile": MillGate.SEEN}
+const FLAGS := {"wake": "balcony", "boot": "boot", "boot2": "boot2", "cab_in": "cab_in", "sets": "sets", "slept": "lain", "hauler": "hauler", "mill": "mill", "eats": "fed", "feeds": "commons", "row": "row", "door": "door", "gap": "gap", "crewlock": "crewlock", "dray": "dray", "ticker": "ticker", "under": "under", "brim": "brim", "gallery": "gallery", "fuel": "fuel", "lit": "lit", "pick_tank": "pick_tank", "pick_foot": "pick_foot", "pick_sold": "pick_sold", "pick_waiting": "pick_waiting", "sailed": "sailed", "yards": "yards", "aboard": "aboard", "tuck": "tuck", "given": "given", "board": "board", "cold": "cold", "kettle": "kettle", "bright": "bright", "parasol": MillParasol.SEEN, "sitter": "sitter", "nurse": "nurse", "called": "nurse", "gate": "gate", "turnstile": MillGate.SEEN}
 ## What is only to be seen from one of the Kettle's rooms, by whichever droid is in it.
 const HERS := {"lamp": 1, "beds": 3, "rooms": 4}
 ## What makes a noise that is heard in the garden. The mill itself only hums.
@@ -79,6 +84,8 @@ const LOUD: Array[String] = ["lance", "intake", "grinder", "grinder2"]
 
 ## It has looked, and not run: from here it can be followed. Not saved, for neither is the visit.
 var seen := false
+## Does a droid in the crew's hall show a light?
+var lamp := false
 
 
 func step(s: MillSim) -> void:
@@ -101,6 +108,7 @@ func _so(s: MillSim, id: String) -> bool:
 		"relay": return s.fitted.has("drive")
 		"sled": return s.clear("car1")
 		"leads": return s.phase() == 1
+		"rings": return s.working("intake")
 		"burnt": return s.fitted.has("lead") or s.fire.out[MillFire.BURNT]
 		"cut": return s.fitted.has("coldline") or s.fire.out[MillFire.SPLIT]
 		"cover": return s.fire.cover >= 1.0
@@ -242,5 +250,6 @@ func aim(s: MillSim) -> Array[String]:
 	if s.flags.has("ended"): return []
 	if not hushed(s): return ["Stop the works", "Whoever waters it does not come while the ship is eating."]
 	if s.working("commons"): return ["Put out the lights", "It has never come into the light."]
+	if lamp: return ["Put out the lights", "It has never come into the light, and you carry one."]
 	if seen: return ["See where it goes", "It has looked at you, and gone on with its rounds."]
 	return ["Keep still", "It comes to the garden when it is dark, and nothing moves."]

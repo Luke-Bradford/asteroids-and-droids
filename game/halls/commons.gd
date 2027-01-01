@@ -14,11 +14,14 @@ const WAY := 1
 const DOWN := 8
 ## Where the galley counter stands, and the last door, which the crew welded from the far side.
 const COUNTER := Vector3(12.98, 0, 22.5)
+const GLINT := 0.02  # of the lamp over that door: the cup at its foot stands full of water, and gives all of it back
 const LAST := Vector3(0, 1.5, BAYS * BAY - 0.3)
 
 
 ## What light its strips give: people chose it, to live by.
 const WARM: Array = [Color(1.0, 0.90, 0.775), 12.0]
+## Those let into the floor are walked over, and were never to dazzle.
+const LOW: Array = [Color(1.0, 0.90, 0.775), 2.2]
 
 
 ## Skins, and light in the air. OLD=1 shows it as it was.
@@ -66,12 +69,13 @@ func _kind(piece: String, k: int) -> String:
 
 
 func build(with_power := true) -> void:
-	powered = with_power; tones = {"strip": WARM}; group = "commons"; _load("res://assets/models/commons/commons.glb")
+	powered = with_power; tones = {"strip": WARM, "Floor:strip": LOW, "FloorB:strip": LOW, "FloorOpen:strip": LOW}; group = "commons"; _load("res://assets/models/commons/commons.glb")
 	if baked():
 		if Fitted.made("commons"): dress(Fitted.new("commons", "commons_skins"))
 		if ResourceLoader.exists("res://assets/models/quarters/quarters.glb"): dress(Fitted.new("quarters", "quarters")); again = true
 		if ResourceLoader.exists("res://assets/models/vault/vault.glb"): dress(Fitted.new("vault", "vault")); whole = true
 		if ResourceLoader.exists("res://assets/models/commons_deck/commons_deck.glb"): dress(Fitted.new("commons_deck", "commons_deck")); laid = true
+		if again and ResourceLoader.exists("res://assets/models/coats/coats.glb"): dress(Fitted.new("coats", "coats")); _take_down()
 		if Air.kept(SKINS): air = Air.new(SKINS, Vector3.ZERO); air.rest = AIR * REST
 	# Where the light that comes off things has been worked out, what the strips give is in it, and needs no lamps to stand for it.
 	var fakes := powered and not baked()
@@ -81,6 +85,7 @@ func build(with_power := true) -> void:
 	for k in BAYS:
 		var z := (k + 0.5) * BAY; put(_kind("Shell", k), Vector3(0, 0, z)); put(_kind("Floor", k), Vector3(0, 0, z)); put("Balcony" if not again else "BalconyVent" if k in VENTS else "BalconyOpen" if k in OPEN else "Balcony", Vector3(13.4, 5.2, z), 180, false, _burns(k))
 		if again: put("Wall%d" % k, Vector3(0, 0, z))
+		if k == 0: for n: String in COATS: if pieces.has(n): put(n, Vector3(0, 0, z))
 		if k > 1: put("Trail%d" % (k % 2), Vector3(13.4, 5.2, z), 180).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # so small and so near the wall that they only smear it
 		if fakes and _burns(k): _small(Vector3(10.8, 4.0, z), Color(1.0, 0.80, 0.58), 1.5, 6.0)
 		# The strips that hang close over something are lamps too: the light in the air is told a metre apart, which is too far for a shelf.
@@ -100,9 +105,9 @@ func build(with_power := true) -> void:
 	# What they left on purpose, over the counter and on it, and what they did to the last door.
 	put("Cups", Vector3(0, 0, COUNTER.z)); put("Kept", COUNTER, -90)
 	# The lamp over that door burns whether this room has power or not: it is not this room that feeds it.
-	group = ""; put("Weld", Vector3(0, 0, BAYS * BAY - 0.25), 180); _small(LAST + Vector3(0, 1.95, -0.85), Color(1.0, 0.66, 0.36), 2.4, 7.5)
+	group = ""; put("Weld", Vector3(0, 0, BAYS * BAY - 0.25), 180); _small(LAST + Vector3(0, 1.95, -0.85), Color(1.0, 0.66, 0.36), 2.4, 7.5); (get_child(-1) as Light3D).light_specular = GLINT
 	# And down on the step, where the cup stands.
-	var step := SpotLight3D.new(); step.position = LAST + Vector3(0.1, 1.9, -1.75); step.rotation_degrees = Vector3(-72, 180, 0); step.spot_angle = 22; step.spot_range = 5; step.spot_angle_attenuation = 1.6; step.light_color = Color(1.0, 0.72, 0.44); step.light_energy = 5.0; step.shadow_enabled = true; hang(step); group = "commons"
+	var step := SpotLight3D.new(); step.position = LAST + Vector3(0.1, 1.9, -1.75); step.rotation_degrees = Vector3(-72, 180, 0); step.spot_angle = 22; step.spot_range = 5; step.spot_angle_attenuation = 1.6; step.light_color = Color(1.0, 0.72, 0.44); step.light_energy = 3.0; step.light_specular = GLINT; step.shadow_enabled = true; hang(step); group = "commons"
 	put("FallenPanel", Vector3(3.6, 0, 11.4), 30); put("Hanging", Vector3(3.2, 14.80, 11.6), 0.0 if whole else 20.0)
 	if powered:
 		if fakes: for k in 6: var a := k * TAU / 6; _small(Vector3(cos(a) * 4.2, 9.6, 27 + sin(a) * 4.2), Color(0.96, 0.98, 1.0), 0.8, 9.0)
@@ -110,8 +115,15 @@ func build(with_power := true) -> void:
 		for z: float in [7.0, 16.0, 43.0]: var f := SpotLight3D.new(); f.position = Vector3(0, 13.8, z); f.rotation_degrees.x = -90; f.spot_angle = 62; f.spot_range = 20; f.spot_attenuation = 0.7; f.light_color = Color(1.0, 0.95, 0.88); f.light_energy = 5.0; f.light_specular = 0.3; hang(f)
 		# The two lamps on the frames of the far end: what they throw on the wall they hang on is brighter by them than a metre's step in the air can say.
 		if again: for s: float in [-1.0, 1.0]: _small(Vector3(s * 6.38, 5.6, BAYS * BAY - 1.7), WARM[0], 4.0, 8.5)
-		var l := SpotLight3D.new(); l.position = Vector3(0, 13.6, 27); l.rotation_degrees.x = -90; l.spot_angle = 50; l.spot_range = 18; l.light_color = Color(0.97, 0.98, 1.0); l.light_energy = 16.0; l.shadow_enabled = true; l.light_size = 0.6; hang(l)
+		var l := SpotLight3D.new(); l.position = Vector3(0, 13.6, 27); l.rotation_degrees.x = -90; l.spot_angle = 50; l.spot_range = 18; l.light_color = Color(0.97, 0.98, 1.0); l.light_energy = 16.0; l.shadow_enabled = true; l.shadow_blur = Hall.SOFT; hang(l)
 	var w := SpotLight3D.new(); w.position = Vector3(3.2, 13.0, 11.6); w.rotation_degrees.x = -90; w.spot_angle = 24; w.spot_range = 16; w.light_color = Color(1.0, 0.6, 0.3); w.light_energy = 4.0 if powered else 0.0; hang(w); group = ""
+
+
+## The coats left by the way in, as tools/blender/coats.py hangs them: on which hook of twelve, and what the one drawn with the wall there is made
+## of, which comes down for it.
+const COATS := {"Coat0": [2, "crew_rust"], "Coat1": [3, "crew_wool"], "Coat2": [8, "crew_slate"]}
+func _take_down() -> void:
+	for n: String in COATS: pieces["Wall0"] = Lifted.out_of(pieces["Wall0"], AABB(Vector3(13.25, 0.75, -1.72 + COATS[n][0] * 0.276 - 0.32), Vector3(0.31, 1.25, 0.64)), [COATS[n][1], "strap"] as Array[String], 0.05)[0]
 
 
 ## The strip along the lip of the gallery, turned a little to the wall it lights.
@@ -155,10 +167,12 @@ func dim(name: String, to: float) -> void: super(name, to); _told()
 func _burns(k: int) -> bool: return k not in OUT if again else k % 3 != 1
 
 
-## The strips under a lid of the wall's: from where, how far along the bay, how wide, how strong.
+## The strips under a lid of the wall's: from where, how far along the bay, how wide, how strong. A strip a metre long falls off far slower near by
+## than a point does: as a point (1.0) it burnt whatever stood a hand's breadth from it white.
+const STRIP_FALLS := 0.15
 const SHELVES := {2: [[1.37, 2.24, 0.75, 1.0]], 3: [[-0.60, 2.24, 1.2, 2.2]], 4: [[-1.0, 1.96, 1.1, 2.0], [0.8, 1.96, 1.1, 2.0]], 5: [[0.46, 2.24, 0.6, 1.0]], 6: [[0.43, 2.24, 1.0, 1.2]], 9: [[-0.67, 2.28, 1.1, 1.4]]}
 func _shelf(b: Array, z: float) -> void:
-	var l := SpotLight3D.new(); l.position = Vector3(13.40 if b[1] < 2.0 else 13.60, b[1], z + b[0]); l.basis = Basis.looking_at(Vector3(0.16 if b[1] < 2.0 else 0.28, -1, 0), Vector3.BACK); l.spot_angle = 74; l.spot_angle_attenuation = 0.8; l.spot_range = 1.2 + b[2]; l.spot_attenuation = 1.0; l.light_color = WARM[0]; l.light_energy = 0.55 * b[3]; l.light_specular = 0.15; l.light_size = 0.15; hang(l)
+	var l := SpotLight3D.new(); l.position = Vector3(13.29 if b[1] < 2.0 else 13.60, b[1], z + b[0]); l.basis = Basis.looking_at(Vector3(0.34 if b[1] < 2.0 else 0.28, -1, 0), Vector3.BACK); l.spot_angle = 74; l.spot_angle_attenuation = 0.8; l.spot_range = 1.2 + b[2]; l.spot_attenuation = STRIP_FALLS; l.light_color = WARM[0]; l.light_energy = 0.80 * b[3]; l.light_specular = 0.15; l.light_size = 0.15; hang(l)
 
 
 ## Along the walls and out of the way: a galley under the gallery, planters, benches. All of it is fixed down, so it is solid to its own shape.

@@ -66,7 +66,7 @@ func setup(g: MillGame) -> void:
 		(b[0] as MeshInstance3D).mesh = c; (b[0] as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; (b[0] as MeshInstance3D).gi_mode = GeometryInstance3D.GI_MODE_DISABLED; (b[0] as MeshInstance3D).visible = false; add_child(b[0])
 	_glare.light_color = Color(1.0, 0.62, 0.32); _glare.omni_range = 34.0; _glare.omni_attenuation = 1.2; _glare.light_size = 0.2; _glare.visible = false; add_child(_glare)
 	_sparks = MillSparks.throw(260, 2.2, 9.0, 76.0, 0.045); _sparks.visibility_aabb = AABB(Vector3.ONE * -24, Vector3.ONE * 48); var m0 := _sparks.process_material as ShaderMaterial; m0.set_shader_parameter("pull", Vector3.ZERO); m0.set_shader_parameter("drag", 0.0); m0.set_shader_parameter("heavy", 0.25); m0.set_shader_parameter("wide", 0.12); add_child(_sparks); _waste()
-	_lamp.light_color = Color(0.90, 0.95, 1.0); _lamp.light_energy = 38.0; _lamp.spot_range = 170.0; _lamp.spot_angle = 11.0; _lamp.spot_attenuation = 0.75; _lamp.spot_angle_attenuation = 0.8; _lamp.light_size = 0.12; _lamp.shadow_enabled = true; _lamp.light_volumetric_fog_energy = 0.4; _lamp.visible = false; add_child(_lamp)
+	_lamp.light_color = Color(0.90, 0.95, 1.0); _lamp.light_energy = 38.0; _lamp.spot_range = 170.0; _lamp.spot_angle = 11.0; _lamp.spot_attenuation = 0.75; _lamp.spot_angle_attenuation = 0.8; _lamp.shadow_blur = Hall.SOFT; _lamp.shadow_enabled = true; _lamp.light_volumetric_fog_energy = 0.4; _lamp.visible = false; add_child(_lamp)
 	_by_spout.light_color = Color(1.0, 0.74, 0.46); _by_spout.light_energy = 3.0; _by_spout.omni_range = 10.0; _by_spout.position = SPOUT + Vector3(1.4, 1.6, -0.6); _by_spout.visible = false; add_child(_by_spout); _drawn(); _grains()
 	var hall := g.view.hall; _throat()
 	for k in LUMPS.size(): _flying.append(_many(hall, LUMPS[k]))
@@ -84,13 +84,13 @@ func _many(hall: Hall, what: String) -> MultiMesh:
 
 ## What works in the throat that no model shows.
 func _throat() -> void:
-	var c := CylinderMesh.new(); c.top_radius = 3.02; c.bottom_radius = 3.02; c.height = 0.012; c.radial_segments = 48; c.rings = 0; var m := ShaderMaterial.new(); m.shader = preload("res://mill/scan.gdshader"); c.material = m
+	var c := CylinderMesh.new(); c.top_radius = 3.25; c.bottom_radius = 3.25; c.height = 0.002; c.radial_segments = 48; c.rings = 0; var m := ShaderMaterial.new(); m.shader = preload("res://mill/scan.gdshader"); c.material = m
 	_sheet.mesh = c; _sheet.rotation.z = PI / 2; _sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _sheet.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; _sheet.visible = false; add_child(_sheet)
 	_reads.light_color = Color(0.35, 0.72, 1.0); _reads.light_energy = 5.0; _reads.omni_range = 4.6; _reads.visible = false; add_child(_reads)
 	_furnace.light_color = Color(1.0, 0.50, 0.18); _furnace.omni_range = 9.0; _furnace.omni_attenuation = 1.1; _furnace.position = MillHall.BREAK; _furnace.visible = false; add_child(_furnace)
 	_sand = MillView.burst(Color(1.0, 0.50, 0.16), 3.2, 420, 1.1, 3.4, 0.0, 0.008); _sand.position = MillHall.BREAK; var p := _sand.process_material as ParticleProcessMaterial; p.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE; p.emission_sphere_radius = 0.8; p.spread = 180.0; p.flatness = 0.0; p.radial_accel_min = 1.0; p.radial_accel_max = 3.0; add_child(_sand)
 	# Grit that never settles: nothing weighs anything in there.
-	_motes = MillView.burst(Color(0.62, 0.55, 0.47), 0.55, 260, 9.0, 0.35, 0.0, 0.016); _motes.position = Vector3(15.6, 4.5, MillGround.MOUTH); var q := _motes.process_material as ParticleProcessMaterial; q.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; q.emission_box_extents = Vector3(5.6, 2.1, 2.1); q.spread = 180.0; q.scale_min = 0.4; q.scale_max = 2.4; q.angle_max = 360.0; _motes.transform_align = GPUParticles3D.TRANSFORM_ALIGN_DISABLED; (_motes.draw_pass_1 as BoxMesh).size = Vector3.ONE * 0.016; add_child(_motes)
+	_motes = MillView.burst(Color(0.62, 0.55, 0.47), 0.55, 260, 9.0, 0.35, 0.0, 0.016); _motes.position = Vector3(15.6, 4.5, MillGround.MOUTH); var q := _motes.process_material as ParticleProcessMaterial; q.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; q.emission_box_extents = Vector3(5.6, 2.1, 2.1); q.spread = 180.0; q.scale_min = 0.4; q.scale_max = 1.5; q.angle_max = 360.0; _motes.transform_align = GPUParticles3D.TRANSFORM_ALIGN_DISABLED; var box := _motes.draw_pass_1 as BoxMesh; var crumb := _crumb(0.009); crumb.surface_set_material(0, box.material); _motes.draw_pass_1 = crumb; add_child(_motes)
 
 
 func _waste() -> void:
@@ -103,10 +103,15 @@ func _drawn() -> void:
 	var fade := Gradient.new(); fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0)]); fade.offsets = PackedFloat32Array([0, 0.25, 0.8, 1]); var t := GradientTexture1D.new(); t.gradient = fade; m.color_ramp = t; ((_draws.draw_pass_1 as BoxMesh).material as StandardMaterial3D).vertex_color_use_as_albedo = true; add_child(_draws)
 
 
-func _grains() -> void:
+## One broken grain, so big from its middle.
+static func _crumb(big: float) -> ArrayMesh:
 	var t := SurfaceTool.new(); t.begin(Mesh.PRIMITIVE_TRIANGLES); t.set_smooth_group(-1); var ball := SphereMesh.new(); ball.radial_segments = 6; ball.rings = 2; ball.radius = 1.0; ball.height = 1.8; var a := ball.get_mesh_arrays(); var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	for k: int in a[Mesh.ARRAY_INDEX]: var v := p[k]; t.add_vertex(v * (1.0 + 0.34 * sin(v.x * 5.1 + v.z * 3.7 + v.y * 2.3 + 1.0)))
-	t.generate_normals(); var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; many.mesh = t.commit(); many.instance_count = GRAINS; many.custom_aabb = AABB(Vector3(8, -60, -90), Vector3(170, 140, 260)); for k in GRAINS: many.set_instance_transform(k, Transform3D.IDENTITY)
+	for k: int in a[Mesh.ARRAY_INDEX]: var v := p[k]; t.add_vertex(v * big * (1.0 + 0.34 * sin(v.x * 5.1 + v.z * 3.7 + v.y * 2.3 + 1.0)))
+	t.generate_normals(); return t.commit()
+
+
+func _grains() -> void:
+	var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; many.mesh = _crumb(1.0); many.instance_count = GRAINS; many.custom_aabb = AABB(Vector3(8, -60, -90), Vector3(170, 140, 260)); for k in GRAINS: many.set_instance_transform(k, Transform3D.IDENTITY)
 	_stream.shader = preload("res://mill/stream.gdshader"); var i := MultiMeshInstance3D.new(); i.multimesh = many; i.material_override = _stream; i.layers = MillRock.ADRIFT; i.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.name = "Stream"; add_child(i)
 	var c := CylinderMesh.new(); c.top_radius = 1.5; c.bottom_radius = 0.9; c.height = 1.0; c.radial_segments = 32; c.rings = 0; c.cap_top = false; c.cap_bottom = false; var m := ShaderMaterial.new(); m.shader = preload("res://mill/haze.gdshader"); c.material = m; _haze.mesh = c; _haze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _haze.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(_haze)
 
@@ -122,7 +127,7 @@ func came(kind: int, much: float) -> void:
 
 func jammed(id: int) -> void:
 	game._embody(id); var at: Vector3 = game.sim.items[id].at; game.air.at("clank%d" % randi_range(1, 3), at, 1.0, 0.55, 26.0); game.air.at("groan%d" % randi_range(1, 4), at, 0.7, 1.1, 20.0)
-	if not game.sim.flags.has("told_jam"): game.sim.flags.told_jam = true; game.hud.tell("Something has welded itself to the ship's throat.", "warn")
+	if not game.sim.flags.has("told_jam"): game.sim.flags.told_jam = true; game.hud.tell("Something has welded itself to the ship's throat. The rings by the intake pull less for it.", "warn")
 
 
 ## Ore let go of near the rings is drawn in between them, and once there it is the ship's. Out there it comes along with the rest.

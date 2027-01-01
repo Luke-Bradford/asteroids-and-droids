@@ -202,6 +202,7 @@ func _perform(verb: String, args: Array) -> void:
 			var c: int = args[0]; var e: int = args[1]; if hands.item >= 0 or not hands.end.is_empty() or game.holding == [c, e] or not game.ropes.has(c) or not mate.reaches((game.ropes[c] as MillRope).plugs[e].global_position, ARM + 2.0): return
 			sim.unplug(c, e); hands.end = [c, e]; (game.ropes[c] as MillRope).wake()
 		"free": hands.end = []
+		"cab": if args[0] < MillCabin.HELD.size() and mate.reaches(MillCabin.grip(args[0]) if args[0] < 2 else MillCabin.room() * MillCabin.LAMP_AT, ARM + MillCabin.WIDE): sim.cab(args[0])
 		"fit": if _has(args[1]) and _near(args[0]) and sim.fit(args[0], args[1]) == "": _gives(args[1])
 		"stow": if (_has(args[0]) or _free(args[0])) and sim.items[args[0]].where in ["world", "tray_out"] and sim.stow(args[0]) == "": _gives(args[0])
 		"take", "haul":
@@ -267,7 +268,7 @@ func _before() -> Vector3: var e := mate.eye(); return e.origin - e.basis.z * 0.
 
 
 func _takes(id: int) -> void:
-	var t: MillItem = game.things[id]; hands.item = id; t.add_collision_exception_with(mate.body)
+	var t: MillItem = game.things[id]; hands.item = id; t.add_collision_exception_with(mate.body); t.prise(game)
 	if game.carrying == id: return
 	t.loose(); t.carried = true; t.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC; t.freeze = true
 func _gives(id: int) -> void:
@@ -275,7 +276,9 @@ func _gives(id: int) -> void:
 	if game.things.has(id) and game.carrying != id: var t: MillItem = game.things[id]; t.carried = false; t.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
 
 
-func _part_from(id: int) -> void: if hands.item != id and game.things.has(id): (game.things[id] as MillItem).remove_collision_exception_with(mate.body)
+func _part_from(id: int) -> void:
+	if hands.item == id or not game.things.has(id): return
+	var t: MillItem = game.things[id]; t.remove_collision_exception_with(mate.body); if not t.carried: t.settle()
 
 
 func _put_down(at: Transform3D, going: Vector3) -> void:
@@ -305,7 +308,7 @@ func _hands_of_mate(dt: float) -> void:
 		else:
 			var t: MillItem = game.things[hands.item]; if not t.freeze: _takes(hands.item)
 			var hold: Variant = mate.said.get("hold"); if hold != null and hold[0] == hands.item and mate.reaches(hold[1].origin, ARM + t.size): t.transform = Transform3D(Basis(t.quaternion.normalized().slerp(hold[1].basis.get_rotation_quaternion(), 0.5)), t.position.lerp(hold[1].origin, 0.5))
-	if not hands.end.is_empty() and game.ropes.has(hands.end[0]): var end: Variant = mate.said.get("end"); if end != null and end[0] == hands.end[0] and end[1] == hands.end[1] and mate.reaches(end[2].origin, ARM): (game.ropes[end[0]] as MillRope).hold(end[1], end[2])
+	if not hands.end.is_empty() and game.ropes.has(hands.end[0]): var end: Variant = mate.said.get("end"); if end != null and end[0] == hands.end[0] and end[1] == hands.end[1] and mate.reaches(end[2].origin, ARM): (game.ropes[end[0]] as MillRope).hold(end[1], mate.end_at(end[2]))
 	sim.acting = 1; var cut: Variant = mate.is_at("cut"); if cut != null and sim.armed and hands.item < 0 and hands.end.is_empty() and mate.reaches(cut[2], ARM): _cut(cut, dt)
 	else: sim.rest_saw()
 	var shape := sim.shape; sim.acting = 0
@@ -383,7 +386,7 @@ func _follow(dt: float) -> void:
 		if code < 0: var c := (-1 - code) / 2; var e := (-1 - code) % 2; if game.ropes.has(c) and sim.cables[c].ends[e].machine == "" and not taken_end(c, e): (game.ropes[c] as MillRope).hold(e, to); continue
 		var t: MillItem = game.things.get(code); if t == null or not t.visible or not (t.position != to.origin or not t.basis.is_equal_approx(to.basis)): continue
 		var far := t.position.distance_to(to.origin); t.transform = to if far > 3.0 or far < 0.001 else Transform3D(Basis(t.quaternion.normalized().slerp(to.basis.get_rotation_quaternion(), k)), t.position.lerp(to.origin, k)); if far > 3.0: t.reset_physics_interpolation()
-	var end: Variant = mate.said.get("end"); if end != null and game.ropes.has(end[0]) and game.holding != [end[0], end[1]]: (game.ropes[end[0]] as MillRope).hold(end[1], end[2])
+	var end: Variant = mate.said.get("end"); if end != null and game.ropes.has(end[0]) and game.holding != [end[0], end[1]]: (game.ropes[end[0]] as MillRope).hold(end[1], mate.end_at(end[2]))
 	game.hauler.shade(game.things, mate.at if mate.at.distance_to(game.hauler.position) < game.body.position.distance_to(game.hauler.position) else game.body.position, dt); game.run.root.transform = MillSleds.on_run(sim.sleds.along)
 
 

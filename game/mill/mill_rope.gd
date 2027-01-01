@@ -25,9 +25,16 @@ const STILL := 0.05
 const SLIP := 1.3
 ## Stretched this much, all of it is out and it pulls back. Less is only the drag of its own weight.
 const TAUT := 1.05
+## What one drawn tight gives once both its ends are in, as a share of its length, and how fast: it lies down in place of
+## standing across a hall like a rod.
+const GIVES := 0.08
+const GIVING := 0.05
 const HUES: Array[Color] = [Color(0.25, 0.85, 1.0), Color(1.0, 0.62, 0.12), Color(1.0, 0.16, 0.08)]
 
 var length := 15.0
+## Both its ends are in sockets, and nobody is pulling.
+var eases := false
+var _give := 0.0
 ## Where each end is held, or null while it is loose. A Transform3D: the nose points to its -z.
 var held: Array = [null, null]
 var plugs: Array[Node3D] = []
@@ -104,7 +111,11 @@ func asleep() -> bool: return _still > 0.4
 func strain() -> float:
 	var sum := 0.0
 	for k in at.size() - 1: sum += at[k].distance_to(at[k + 1])
-	return sum / length
+	return sum / long()
+
+
+## How long it is just now.
+func long() -> float: return length * (1.0 + _give)
 
 
 ## The way an end is being pulled, from that end.
@@ -123,7 +134,11 @@ func step(dt: float, space: PhysicsDirectSpaceState3D) -> void:
 	_held_from = held.duplicate() if _held_from == [null, null] else _held_from
 	if asleep(): _from = at; _held_from = held.duplicate(); return
 	_from = at.duplicate(); _drawn = false
-	_age += dt; var n := at.size(); var rest := length / (n - 1); var fall := Vector3(0, -9.8 * dt * dt, 0); var from := at.duplicate(); var moved := 0.0
+	_age += dt; var n := at.size(); var hangs := 0
+	if eases and _rise.size() == n: for k in n: hangs += int(_rise[k] == Vector3.ZERO)
+	if not eases: _give = move_toward(_give, 0.0, GIVING * dt)
+	elif hangs > n / 2 and _give < GIVES: _give = move_toward(_give, GIVES, GIVING * dt); _age = minf(_age, 1.0)
+	var rest := long() / (n - 1); var fall := Vector3(0, -9.8 * dt * dt, 0); var from := at.duplicate(); var moved := 0.0
 	# Rubber soaks up its own swing: the longer since it was touched, the quicker it settles.
 	var keep := lerpf(0.98, 0.80, smoothstep(0.5, 2.6, _age)); var spring := SPRING * (1.0 - smoothstep(0.9, 2.2, _age)); var first := 1 if held[0] != null else 0; var last := n - 2 if held[1] != null else n - 1
 	var ask := PhysicsRayQueryParameters3D.new(); ask.collision_mask = 1; _floor.resize(n); _rise.resize(n); _side.resize(n); _face.resize(n)
@@ -180,7 +195,7 @@ func _rest_on(p: Vector3, from: Vector3, on: Vector3, up: Vector3) -> Vector3:
 
 
 ## Is the link after this point stretched far past its length?
-func _pulled(line: PackedVector3Array, k: int) -> bool: return k >= 0 and k < line.size() - 1 and line[k].distance_to(line[k + 1]) > length / (at.size() - 1) * SLIP
+func _pulled(line: PackedVector3Array, k: int) -> bool: return k >= 0 and k < line.size() - 1 and line[k].distance_to(line[k + 1]) > long() / (at.size() - 1) * SLIP
 
 
 ## A straight tube with nothing in it but how far along and how far round: the shader does the rest.

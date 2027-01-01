@@ -96,12 +96,69 @@ func build(with_power := true) -> void:
 	powered = with_power; filth = 1.0; tones = {"window": CABIN}; _load("res://assets/models/mill_hall/mill_hall.glb")
 	air = Air.new("res://assets/models/mill_hall_skins/", Vector3.ZERO); air.rest = AIR * (REST if powered else REST_DARK); _load("res://assets/models/mill_props/mill_props.glb"); _load("res://assets/models/maw/maw.glb"); _load("res://assets/models/litter/litter.glb"); _load("res://assets/models/rock_side/rock_side.glb"); _load("res://assets/models/crew_lock/crew_lock.glb"); _load("res://assets/models/tender/tender.glb"); _load("res://assets/models/parasol/parasol.glb"); _load("res://assets/models/reel/reel.glb"); _load("res://assets/models/throat/throat.glb"); _load("res://assets/models/intake/intake.glb"); _load("res://assets/models/sled/sled.glb"); _load("res://assets/models/stations/stations.glb");
 	if not OS.has_environment("OLD"): for n in SKINNED: dress(Fitted.new(n, n + "_skins"))
-	for n: String in ["landing", "loose", "sides", "mills", "seats", "fronts", "lids", "decks", "over"]: dress(Fitted.new(n, n))
+	for n: String in ["landing", "loose", "sides", "mills", "seats", "fronts", "lids", "decks", "over", "watch"]: dress(Fitted.new(n, n))
 	plain["MillBase"] = pieces["SeatPlain"]
 	for n: String in pieces: if n.begins_with("Mound") or n.begins_with("Spill") or n.begins_with("Drift"): plain[n] = _felt(pieces[n])
+	_caught()
 	for n in HANDS: if ResourceLoader.exists("res://assets/models/%s/%s.glb" % [n, n]): _held.append(Fitted.new(n, n))
-	hand_over()
+	hand_over(); _lift(MillMap.BOOT, "Lean", AABB(BOOT - Vector3(0.24, 0.02, 0.24), Vector3(0.48, 0.44, 0.48)), ["cloth", "rubber", "steel", "shadow"])
+	pieces[MillCabin.BOOT] = pieces[MillMap.BOOT]; dressed[MillCabin.BOOT] = dressed[MillMap.BOOT]; (dressed["Lean"] as Fitted).also(MillCabin.BOOT, "Lean"); _lift(MillCabin.BREATHER, "LandingPort", AABB(SET - Vector3(0.19, 0.28, -0.014), Vector3(0.38, 0.66, 0.34)), ["skin_white", "strap", "steel", "rubber", "screen_dead", "alu"], 0.4, false)
+	_rail_stops(); pieces["Cabin"] = Lifted.cleared(pieces["Cabin"], CAB_ROOM, ["glass"])
+	for k in 2:
+		var s := -1.0 if k == 0 else 1.0; var foot := Vector3(s * 3.0, CAB_LOW, CAB_FROM); var two := Lifted.door(pieces["Cabin"], AABB(Vector3(minf(s * 2.72, s * 3.30), CAB_LOW, CAB_FROM), Vector3(0.58, MillCabin.TALL, MillCabin.WIDE)), foot)
+		pieces["Cabin"] = two[0]; pieces[CAB_DOORS[k]] = two[1]; (dressed["Cabin"] as Fitted).also(CAB_DOORS[k], "Cabin"); dressed[CAB_DOORS[k]] = dressed["Cabin"]
 	_shell(); _walks(); _machines(); _lights(); Litter.strew(self, spilt, WORKS, 18.6, BAYS * BAY, 4)
+
+
+## What was never blown out of the throat lies along the bottom of each of its rings: where the ring is, out of which heap of the deck's it is
+## made, how wide the ring's bore is, and how much of the heap's height and depth there is room for.
+const CAUGHT := {"Mouth": {"x": 19.9, "heap": "Drift3", "bore": 3.1, "high": 0.62, "deep": 0.66}, "RingHold": {"x": HOLD.x, "heap": "Drift5", "bore": 3.1, "high": 0.74, "deep": 1.0}, "RingBreak": {"x": BREAK.x, "heap": "Drift3", "bore": 2.95, "high": 0.9, "deep": 0.86}}
+func _caught() -> void:
+	for n: String in CAUGHT:
+		var c: Dictionary = CAUGHT[n]; var whole: ArrayMesh = pieces[n]; var bare := ArrayMesh.new()
+		for k in whole.get_surface_count():
+			if whole.surface_get_material(k).resource_name == "ore": continue
+			bare.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, whole.surface_get_arrays(k)); bare.surface_set_material(bare.get_surface_count() - 1, whole.surface_get_material(k))
+		pieces[n] = bare; var name := "In" + n; var heap: String = c.heap; (dressed[heap] as Fitted).also(name, heap); dressed[name] = dressed[heap]; pieces[name] = _bent(pieces[heap], c); plain[name] = _felt(pieces[name])
+
+
+## A heap as it lies in a round: along the deck becomes round the bore, and up becomes in towards its middle.
+func _bent(heap: ArrayMesh, c: Dictionary) -> ArrayMesh:
+	var out := ArrayMesh.new(); var bore: float = c.bore; var high: float = c.high; var deep: float = c.deep
+	for k in heap.get_surface_count():
+		var all := heap.surface_get_arrays(k); var at: PackedVector3Array = all[Mesh.ARRAY_VERTEX]; var up: PackedVector3Array = all[Mesh.ARRAY_NORMAL]; var along: PackedFloat32Array = all[Mesh.ARRAY_TANGENT] if all[Mesh.ARRAY_TANGENT] != null else PackedFloat32Array()
+		for i in at.size():
+			var v := at[i]; var a := v.x / bore; var s := sin(a); var o := cos(a); var r := bore - v.y * high; at[i] = Vector3(r * s, HOLD.y - r * o, v.z * deep); var n := up[i]; up[i] = Vector3(n.x * o - n.y * s, n.x * s + n.y * o, n.z)
+			if i * 4 < along.size(): var x := along[i * 4]; var y := along[i * 4 + 1]; along[i * 4] = x * o - y * s; along[i * 4 + 1] = x * s + y * o
+		all[Mesh.ARRAY_VERTEX] = at; all[Mesh.ARRAY_NORMAL] = up; if not along.is_empty(): all[Mesh.ARRAY_TANGENT] = along
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all); out.surface_set_material(k, heap.surface_get_material(k))
+	return out
+
+
+## Where tools/blender/maw.py stood it, on the mouth's sill.
+const BOOT := Vector3(0.80, 0.030, 2.39)
+## The first of the breathing sets on the landing's board, as tools/blender/landing.py hung it.
+const SET := Vector3(0.40, 9.42, -0.211)
+## The doors cut in the cabin's two ends: how high their sill is and how far from the ship's side, in its own space.
+const CAB_DOORS: Array[String] = ["CabinDoorNear", "CabinDoorFar"]
+const CAB_LOW := 0.19
+const CAB_FROM := 0.27
+## What stands on its floor, and is not to be lit through that by the lamps under the walk.
+const OVER := 1 << 6
+## All there is between its walls. What mill_hall.py drew there, and its glass, is made anew by tools/blender/watch.py.
+const CAB_ROOM := AABB(Vector3(-2.86, 0.12, 0.03), Vector3(5.72, 2.50, 3.24))
+## Something drawn as part of a piece that is to be a thing of its own.
+## The walk's rail stops at either end of the cabin: the two lengths of walk it hangs over, without the rail that would run through it.
+func _rail_stops() -> void:
+	for e: Array in [["CatwalkTo", -1.15, 2.2], ["CatwalkFrom", -2.2, 1.35]]:
+		pieces[e[0]] = Lifted.door(pieces["Catwalk"], AABB(Vector3(e[1], 0.04, 1.30), Vector3(e[2] - e[1], 1.4, 0.7)), Vector3.ZERO, Vector3.AXIS_Z)[0]
+		for from: Dictionary in [dressed, fitted]: if from.has("Catwalk"): (from["Catwalk"] as Fitted).also(e[0], "Catwalk"); from[e[0]] = from["Catwalk"]
+
+
+func _lift(name: String, from: String, where: AABB, paints: Array[String], near := Lifted.NEAR, gone := true) -> void:
+	var two := Lifted.out_of(pieces[from], where, paints, near); pieces[name] = two[1]; if gone: pieces[from] = two[0]
+	if dressed.has(from): (dressed[from] as Fitted).also(name, from); dressed[name] = dressed[from]
+	elif fitted.has(from): (fitted[from] as Fitted).also(name, from); fitted[name] = fitted[from]
 
 
 func _shell() -> void:
@@ -145,7 +202,7 @@ func _walks() -> void:
 	for r: Array in [[-15.60, "RailingStub"], [-12.42, "RailingStub"], [-16.42, "RailingStub"], [16.42, "RailingStub"]]: put(r[1], Vector3(r[0], LEVEL, 5.8))
 	put("Stairs", Vector3(-14.0, LEVEL, 5.9))
 	for s: float in [-1.0, 1.0]:
-		for k in 22: put("Catwalk", Vector3(s * 18.45, LEVEL, 7.9 + k * 4), -90 * s)
+		for k in 22: put("CatwalkTo" if s > 0 and k == 7 else "CatwalkFrom" if s > 0 and k == 8 else "Catwalk", Vector3(s * 18.45, LEVEL, 7.9 + k * 4), -90 * s)
 	# Way lamps on cells of their own, one to a bay: with everything else dark they still say how long the hall is.
 	for s: float in [-1.0, 1.0]:
 		# But for one: where the starboard door is, its cell has died, and the door stands in the dark.
@@ -186,14 +243,21 @@ func _machines() -> void:
 		_seat(MILLS.find(z)); drums.append(put("MillDrum", Vector3(MILL_X, DRUM_UP, z), 0, true)); drums[-1].rotation.x = z; _still_shadow(drums[-1]); stators.append(put("Stator", Vector3(MILL_X, DRUM_UP, z)))
 	_rail()
 	put("Feed", Vector3.ZERO)
-	group = "m_intake"; put("RingHold", Vector3(HOLD.x, 0, HOLD.z), -90); put("RingBreak", Vector3(BREAK.x, 0, BREAK.z), -90); put("Trunk", Vector3(19.9, 0, MillGround.MOUTH), -90); group = ""
+	group = "m_intake"; put("RingHold", Vector3(HOLD.x, 0, HOLD.z), -90); put("RingBreak", Vector3(BREAK.x, 0, BREAK.z), -90); for n: String in CAUGHT: MillSolid.like(put("In" + n, Vector3(CAUGHT[n].x, 0, MillGround.MOUTH), -90))
+	put("Trunk", Vector3(19.9, 0, MillGround.MOUTH), -90); group = ""
 	put("Crane", Vector3(0, 24.0, 44)); put("Hook", Vector3(-4, 23.4, 44))
-	group = "cabin"; put("Cabin", Vector3(18.4, LEVEL, 38), -90)
+	group = "cabin"; put("Cabin", MillCabin.AT, -90); group = ""; for n: String in ["WatchDesk", "WatchWall", "WatchSeat", "WatchPanes"]: put(n, MillCabin.AT, -90).layers = OVER
+	# Over the log a lamp of its own, and what its light does once the page has thrown it back.
+	group = MillCabin.LAMP; put("WatchLamp", MillCabin.AT, -90).layers = OVER
+	if powered:
+		var l := SpotLight3D.new(); l.position = MillCabin.room() * (MillCabin.LAMP_AT - Vector3(0, 0.02, 0)); l.light_color = Color(1.0, 0.86, 0.66); l.light_energy = 0.24; l.spot_range = 1.9; l.spot_angle = 58.0; l.spot_attenuation = 0.8; l.spot_angle_attenuation = 0.9; l.light_specular = 0.0; l.shadow_blur = Hall.SOFT; l.shadow_enabled = true; l.light_volumetric_fog_energy = 0.0; hang(l); l.look_at(MillCabin.room() * MillCabin.BOOK.origin, Vector3.RIGHT)
+		_small(MillCabin.room() * (MillCabin.BOOK.origin + Vector3(0, 0.80, -0.45)), Color(1.0, 0.82, 0.60), 0.55, 3.6); (get_child(-1) as OmniLight3D).light_specular = 0.0
+	group = ""
 	# One lamp in the lintel of each bay does the work and throws the shadows; the rest is a glimmer to read by.
 	for id: String in MillMap.BAYS + ["printer"]:
 		group = "m_" + id; var eats := id != "printer"
 		if powered:
-			var l := SpotLight3D.new(); l.position = MillMap.place(id, Vector3(0, 5.2, 1.65) if eats else Vector3(0, 3.02, 2.30)); l.light_color = Color(1.0, 0.84, 0.64); l.light_energy = 9.0 if eats else 7.0; l.spot_range = 10.0 if eats else 4.5; l.spot_angle = 52.0 if eats else 64.0; l.spot_attenuation = 0.9; l.spot_angle_attenuation = 1.3; l.light_size = 0.12; l.shadow_enabled = true; l.light_volumetric_fog_energy = 1.0; hang(l); l.look_at(MillMap.place(id, Vector3(0, 0, 5.0) if eats else Vector3(0.2, 0, 3.0)))
+			var l := SpotLight3D.new(); l.position = MillMap.place(id, Vector3(0, 5.2, 1.65) if eats else Vector3(0, 3.02, 2.30)); l.light_color = Color(1.0, 0.84, 0.64); l.light_energy = 9.0 if eats else 7.0; l.spot_range = 10.0 if eats else 4.5; l.spot_angle = 52.0 if eats else 64.0; l.spot_attenuation = 0.9; l.spot_angle_attenuation = 1.3; l.shadow_blur = Hall.SOFT; l.shadow_enabled = true; l.light_volumetric_fog_energy = 1.0; hang(l); l.look_at(MillMap.place(id, Vector3(0, 0, 5.0) if eats else Vector3(0.2, 0, 3.0)))
 			_small(MillMap.place(id, Vector3(2.94, 2.3, 3.5) if eats else Vector3(1.52, 2.1, 2.7)), Color(1.0, 0.84, 0.64), 0.35, 2.2); (get_child(-1) as OmniLight3D).light_specular = 0.0
 			# What a lamp as long as an arm throws on the frame round itself, which one point cannot.
 			for x: float in ([-0.55, 0.55] if eats else [-0.45, 0.45]): _small(MillMap.place(id, Vector3(x, 5.0, 2.25) if eats else Vector3(x, 2.95, 2.50)), Color(1.0, 0.84, 0.64), 0.7 if eats else 0.3, 2.6 if eats else 1.6); (get_child(-1) as OmniLight3D).light_specular = 0.0
@@ -273,7 +337,7 @@ func _lights() -> void:
 		group = "walks"
 		for s: float in [-1.0, 1.0]:
 			put("WalkLamp", Vector3(s * 17.7, LEVEL - 0.162, z + 1.0), -90 * s)
-			if powered: _small(Vector3(s * 17.6, LEVEL - 0.42, z + 1.0), Color(1.0, 0.86, 0.68), 7.0, 12.0)
+			if powered: _small(Vector3(s * 17.6, LEVEL - 0.42, z + 1.0), Color(1.0, 0.86, 0.68), 7.0, 12.0); (get_child(-1) as Light3D).light_cull_mask = ~OVER
 	# One more where the supply fan is started, or its switches would stand in the dark between two of those.
 	group = "walks"; put("WalkLamp", Vector3(-17.7, LEVEL - 0.162, 69.6), 90)
 	if powered: _small(Vector3(-17.6, LEVEL - 0.42, 69.6), Color(1.0, 0.86, 0.68), 7.0, 12.0)
@@ -299,7 +363,7 @@ func _lights() -> void:
 		group = "mill%d" % MILLS.find(z)
 		for s: float in [-1.0, 1.0]:
 			for side: float in [-1.0, 1.0]:
-				var at := Vector3(s * 16.85, LEVEL + 1.05, z + side * 6.0); var f := put("Flood", at); f.look_at_from_position(at, Vector3(MILL_X + s * 5.0, at.y, z), Vector3.UP, true)
+				var at := Vector3(s * 16.85, LEVEL + 1.05, z + side * (6.0 if s < 0 or side < 0 or z != MILLS[0] else 4.4)); var f := put("Flood", at); f.look_at_from_position(at, Vector3(MILL_X + s * 5.0, at.y, z), Vector3.UP, true)
 				if not powered: continue
 				var l := SpotLight3D.new(); l.position = at + Vector3(-s * 0.2, 0.35, 0); l.spot_angle = 42; l.spot_range = 26; l.spot_attenuation = 0.8; l.light_color = Color(1.0, 0.86, 0.68); l.light_energy = 13.0; l.light_specular = 0.2; l.light_volumetric_fog_energy = 0.3; l.shadow_enabled = side > 0; l.shadow_normal_bias = 2.5; l.shadow_blur = 2.5; hang(l); l.look_at(Vector3(MILL_X + s * 4.0, 5.0, z))
 	# And one on the rail of each bridge, turned down on it to light the deck between two mills.
@@ -310,7 +374,7 @@ func _lights() -> void:
 	# The stair has a lamp of its own.
 	group = "balcony"; put("LampArm", Vector3(-14.0, LEVEL + 3.6, 2.4))
 	if powered:
-		var l := SpotLight3D.new(); l.position = Vector3(-13.4, LEVEL + 3.4, 2.4); l.spot_angle = 62; l.spot_range = 17; l.spot_attenuation = 0.8; l.light_color = Color(1.0, 0.88, 0.70); l.light_energy = 11.0; l.shadow_enabled = true; l.light_size = 0.2; hang(l); l.look_at(Vector3(-13.6, 3.0, 9.6)); _small(Vector3(-9.6, LEVEL + 2.9, 3.7), Color(1.0, 0.88, 0.70), 3.2, 9.0)
+		var l := SpotLight3D.new(); l.position = Vector3(-13.4, LEVEL + 3.4, 2.4); l.spot_angle = 62; l.spot_range = 17; l.spot_attenuation = 0.8; l.light_color = Color(1.0, 0.88, 0.70); l.light_energy = 11.0; l.shadow_enabled = true; l.shadow_blur = Hall.SOFT; hang(l); l.look_at(Vector3(-13.6, 3.0, 9.6)); _small(Vector3(-9.6, LEVEL + 2.9, 3.7), Color(1.0, 0.88, 0.70), 3.2, 9.0)
 	group = ""
 
 

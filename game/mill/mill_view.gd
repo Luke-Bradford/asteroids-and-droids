@@ -9,6 +9,8 @@ const CREW := 108.0
 ## Which way a screen that lies back faces.
 const LEAN := Vector3(0, 0.469, 0.883)
 const SCREENS := {"balcony": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "hall": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "blast": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "port": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "lance": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "intake": [Vector3(0, 1.42, 0.224), 0.0, 0.030], "hoist": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "commons": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "bearings": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "wheels": [Vector3(0, 2.40, 0.334), 0.0, 0.062], "strike": [Vector3(0, 1.72, 0.318), 0.0, 0.046], "tanks": [Vector3(0, 1.30, 0.578), 0.0, 0.052], "pilot": [Vector3(1.18, 1.52, -0.443), 0.0, 0.024], "drive": [Vector3(-0.41, 1.62, 0.373), 0.0, 0.036], "heart": [Vector3(0, 1.42, 0.224), 0.0, 0.034], "printer": [Vector3(1.52, 1.47, 2.075) + LEAN * 0.004, -28.0, 0.037], "cell": [Vector3(0.10, 0.44, 0.4405), 0.0, 0.020], "grinder": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056], "grinder2": [Vector3(2.94, 1.60, 2.70) + LEAN * 0.004, -28.0, 0.056]}
+## Where a panel's name is painted: on the white over its hood. Nine of them stand about, and from outside they are all one.
+const SAYS := Vector3(0, 1.625, 0.1965)
 const PANELS: Array[String] = ["balcony", "hall", "blast", "hoist", "commons", "port", "lance", "intake", "bearings"]
 
 var hall := MillHall.new()
@@ -47,6 +49,11 @@ var _leaf_solids: Array[AnimatableBody3D] = []
 var _crew_doors: Array[Node3D] = []
 var _crew_solid: StaticBody3D
 var _crew_open := 0.0
+## Is something lying in the way of those doors? They do not shut on it.
+var propped := false
+## How fast they part, and how fast with nothing but hands and a spring to do it.
+const PARTS := 1.1
+const PUSHED := 0.35
 var _probes: Array = []
 var _relight := -1.0
 var _probe := 0
@@ -116,7 +123,9 @@ func _machine(id: String) -> void:
 	hall.group = ""
 	bodies[id] = MillSolid.like(body); bodies[id].set_meta("machine", id)
 	if id in PANELS and not m.has("part"): hall.put("PanelLid", m.at, m.yaw)
+	if m.piece == "Panel": hall._painted((m.name as String).to_upper(), MillMap.place(id, SAYS), m.yaw, 0.040).modulate = Color(0.035, 0.036, 0.04)
 	if id in PANELS: var l := hall.put("Lever", MillMap.place(id, Vector3(0.18, 1.02, 0.25)), m.yaw, true); levers[id] = l
+	if id == "drive": _bar = _loosen(body, "tag_red", BAR)
 	if id == "dray": levers[id] = hall.put("SeatSwitch", MillMap.place(id, Vector3(0.72, 0.99, 0.165)), m.yaw, true)
 	for k in MillMap.ports(id): _port(id, k)
 	if SCREENS.has(id):
@@ -126,9 +135,23 @@ func _machine(id: String) -> void:
 	# Screens are dark glass with writing on them, not lamps.
 	for k in body.mesh.get_surface_count():
 		if body.mesh.surface_get_material(k).resource_name == "screen":
-			var glass := StandardMaterial3D.new(); glass.albedo_color = Color(0.008, 0.02, 0.026); glass.roughness = 0.12; body.set_surface_override_material(k, glass); (hall._of("m_" + id).lamps as Array).assign((hall._of("m_" + id).lamps as Array).filter(func(e: Array) -> bool: return e[2] != "screen"))
+			var glass := StandardMaterial3D.new(); glass.albedo_color = Color(0.008, 0.02, 0.026); glass.roughness = 0.12; glass.specular_mode = BaseMaterial3D.SPECULAR_DISABLED; body.set_surface_override_material(k, glass); (hall._of("m_" + id).lamps as Array).assign((hall._of("m_" + id).lamps as Array).filter(func(e: Array) -> bool: return e[2] != "screen"))
 	if m.has("part"):
-		var p := hall.put(m.part, MillMap.place(id, m.slot), m.yaw, true); p.visible = false; parts[id] = p; var ring := hall.put("SlotRing" if hall.pieces.has("SlotRing") else "SocketRing", MillMap.place(id, m.slot), m.yaw, true); ring.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; ring.set_surface_override_material(0, _ring(Color(1.0, 0.55, 0.08), 5.0)); slots[id] = ring
+		var p := hall.put(m.part, MillMap.place(id, m.slot), m.yaw, true); p.visible = false; parts[id] = p; var ring := hall.put(m.get("lamp", "SlotRing"), MillMap.place(id, m.slot), m.yaw, true); ring.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; ring.set_surface_override_material(0, _ring(Color(1.0, 0.55, 0.08), 3.0 if m.has("lamp") else 5.0)); slots[id] = ring
+
+
+## The bar Mill 1 is switched by, across its plate when it is off: where it turns about, as in tools/blender/boards.py.
+const BAR := Vector3(-0.545, 1.165, 0.0)
+var _bar: MeshInstance3D
+## One paint of a piece taken off it, as a thing that turns about a place of its own.
+func _loosen(from: MeshInstance3D, paint: String, about: Vector3) -> MeshInstance3D:
+	for k in from.mesh.get_surface_count():
+		if from.mesh.surface_get_material(k).resource_name != paint: continue
+		var a := from.mesh.surface_get_arrays(k); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; for n in v.size(): v[n] -= about
+		a[Mesh.ARRAY_VERTEX] = v; var all := ArrayMesh.new(); all.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); var m := MeshInstance3D.new(); m.mesh = all; m.position = about; m.layers = from.layers
+		m.set_surface_override_material(0, from.get_surface_override_material(k)); m.set_instance_shader_parameter("which", from.get_instance_shader_parameter("which")); from.add_child(m)
+		var gone := StandardMaterial3D.new(); gone.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; gone.alpha_scissor_threshold = 1.0; gone.albedo_color = Color(0, 0, 0, 0); from.set_surface_override_material(k, gone); return m
+	return null
 
 
 func _port(id: String, k: int) -> void:
@@ -197,6 +220,8 @@ func _switch(h: Hall, name: String, on: bool) -> bool:
 
 
 ## Bring everything to where the rules have it. `ear` is where the player is.
+## Is a thing this big, standing here, where the doors to the living side would shut?
+static func between(p: Vector3, wide: float) -> bool: return absf(p.z - LOCK - 10.05) < 0.12 + wide and absf(p.x) < 1.4 and p.y > -0.5 and p.y < 3.0
 func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 	_clock += dt; _slow -= dt
 	for id: String in MillMap.MACHINES: _switch(hall, "m_" + id, sim.live("lance" if id == "sight" else id) or id == "cell")
@@ -220,6 +245,7 @@ func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 			for k in MillHall.BAYS: hall.dim("bank%d" % k, to)
 		else: (hall if id == "balcony" else crew).dim(id, to)
 	for id: String in levers: (levers[id] as Node3D).rotation.x = lerpf((levers[id] as Node3D).rotation.x, -0.75 if sim.on[id] else 0.75, minf(1.0, dt * 14.0))
+	if _bar: _bar.rotation.z = lerpf(_bar.rotation.z, 0.0 if sim.on.drive else -PI * 0.5, minf(1.0, dt * 12.0))
 	for id: String in parts: (parts[id] as Node3D).visible = sim.lacks(id) == "" and id != "coolant"
 	windows.follow(sim, ear, _clock, dt); pilot.follow(sim, ear, dt); heard.append_array(pilot.heard); pilot.heard.clear()
 	spray.emitting = sim.leaking() > 0.0; spray.amount_ratio = maxf(0.05, sim.leaking())
@@ -231,9 +257,11 @@ func follow(sim: MillSim, ear: Vector3, dt: float, others: Array = []) -> void:
 	_seam.set_shader_parameter("glow", (1.0 if trying else (0.12 if sim.live("drive") else 0.0)) * 3.0); _seam.set_shader_parameter("turn", _seam_turn); _seam.set_shader_parameter("ragged", _ragged)
 	for k in 2: hall.leaves[k].position.x = (-1.0 if k == 1 else 1.0) * sim.open * MillPorch.OPENS; hall.names[k].position.x = (1.0 if k == 0 else -1.0) * (4.1 + sim.open * MillPorch.OPENS); _leaf_solids[k].position.x = (4.0 + sim.open * MillPorch.OPENS) * (1.0 if k == 0 else -1.0)
 	crew.visible = watched or sim.open > 0.0 or (ear.z > 98.0 and (MillPorch.aboard(ear) or ear.distance_to(MillPorch.AT) < 14.0))
-	var near := ([ear] + others).any(func(p: Vector3) -> bool: return Vector2(p.x, p.z - LOCK - 10.0).length() < 4.0) and ((sim.open >= 1.0 and sim.bus()) or sim.flags.has("crewlock"))
-	if near and _crew_open == 0.0: _sound("door", Vector3(0, 1.5, LOCK + 10), 0.8, 1.2, 12.0)
-	_crew_open = move_toward(_crew_open, 1.0 if near else 0.0, dt * 1.1); for k in 2: _crew_doors[k].position.x = (-1.0 if k == 0 else 1.0) * smoothstep(0.0, 1.0, _crew_open) * 1.36
+	var near := ([ear] + others).any(func(p: Vector3) -> bool: return Vector2(p.x, p.z - LOCK - 10.0).length() < 4.0) and (sim.open >= 1.0 or sim.flags.has("crewlock")) or propped and _crew_open > 0.0
+	# With no current they still give to whoever leans on them: a door between people and their beds was never let lock itself.
+	var fed := sim.bus()
+	if near and _crew_open == 0.0: _sound("door" if fed else "groan2", Vector3(0, 1.5, LOCK + 10), 0.8 if fed else 0.35, 1.2 if fed else 1.9, 12.0)
+	_crew_open = move_toward(_crew_open, 1.0 if near else 0.0, dt * (PARTS if fed else PUSHED)); for k in 2: _crew_doors[k].position.x = (-1.0 if k == 0 else 1.0) * smoothstep(0.0, 1.0, _crew_open) * 1.36
 	(_crew_solid.get_child(0) as CollisionShape3D).disabled = _crew_open > 0.55
 	var busy := sim.printing != "" and sim.live("printer"); var t := _clock * 2.6 * maxf(0.25, sim.pace("printer")) if busy else 0.0; head.rotation.y = t * 0.6; var tall := printed_ghost.mesh.get_aabb().size.y * printed_ghost.scale.y if busy and printed_ghost != null else 1.1; head.position = head.position.lerp(MillMap.place("printer", MillMap.DISH + Vector3(0, tall + 0.02, 0)), minf(1.0, dt * 4.0)); carriage.position = head.position
 	_print_ghost(sim)
@@ -301,7 +329,7 @@ func _write(sim: MillSim) -> void:
 					var stuck := sim.intake.jams(sim); bad = stuck > 0; text = "INTAKE %s\n" % ("OFF" if not sim.on.intake else "%3.0f%%" % (sim.intake.pull(sim) * 100.0))
 					for k in range(1, 4): text += "%-6s %3.0f%%\n" % [["", "IRON", "COPPER", "ICE"][k], sim.intake.hopper[k] / MillIntake.HOLDS * 100.0]
 					if stuck > 0: text += "CAUGHT %d" % stuck
-				"bearings": bad = sim.on.bearings and not sim.wheels.up; text = "WHEEL\nBEARINGS\n" + ("OFF" if not sim.on.bearings else ("AFLOAT" if sim.wheels.up else "FEED MAY\nSTOP"))
+				"bearings": bad = sim.on.bearings and not sim.wheels.up; text = "WHEEL\nBEARINGS\n" + ("OFF" if not sim.on.bearings else ("AFLOAT" if sim.wheels.up else "NOT LIFTED\nMILL CAN STOP"))
 				"wheels": text = _store(sim)
 				"strike": text = _desk(sim); bad = not sim.fire.lit and not sim.fire.faults(sim).is_empty()
 				"tanks": text = "FULL\nD 100%\nHE-3 99.6%  T 0.4%"

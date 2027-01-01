@@ -235,6 +235,7 @@
 "coat_grey": {"colour": [0.125, 0.13, 0.125], "scan": "Plastic018B", "metres": 0.8, "rough": 0.45, "grain": 0.18, "bump": 0.35, "wear": 0.45, "dirt": 0.35, "under": [0.2, 0.2, 0.19]},
 "coat_dark": {"colour": [0.04, 0.043, 0.046], "scan": "Plastic018B", "metres": 0.8, "rough": 0.45, "grain": 0.18, "bump": 0.35, "wear": 0.45, "dirt": 0.35, "under": [0.2, 0.2, 0.19], "metal": 0.1},
 "tile": {"colour": [0.150, 0.140, 0.126], "scan": "Plastic018B", "metres": 0.5, "rough": 0.9, "grain": 0.6, "bump": 0.5, "dirt": 0.7},
+"throat_block": {"colour": [0.20, 0.182, 0.155], "scan": "hangar_concrete_floor", "metres": 1.1, "rough": 0.82, "grain": 1.4, "bump": 1.5, "wear": 0.6, "under": [0.33, 0.31, 0.27], "dirt": 1.0},
 "tile_burnt": {"colour": [0.092, 0.080, 0.070], "scan": "Plastic018B", "metres": 0.4, "rough": 0.85, "grain": 0.6, "bump": 0.6, "dirt": 0.4},
 "tile_new": {"colour": [0.235, 0.220, 0.190], "scan": "Plastic018B", "metres": 0.5, "rough": 0.85, "grain": 0.35, "bump": 0.4, "dirt": 0.25},
 "mill_pale": {"colour": [0.33, 0.325, 0.285], "scan": "Plastic018B", "metres": 0.62, "rough": 0.46, "grain": 0.24, "bump": 0.32, "wear": 0.9, "dirt": 1.0},

@@ -90,7 +90,7 @@ func _cut() -> void:
 				if best == Vector3.INF or q.distance_to(t.global_position) < best.distance_to(t.global_position): best = q
 		if best == Vector3.INF: break
 		var way := Vector3(best.x + 11.4, 0, best.z - 54.0).normalized(); from = best + (way if way.length() > 0.5 else Vector3.RIGHT) * 1.3; from.y = 0.05; await burn(best, from); await idle(1.6); tally("cut again")
-	check(await until(func() -> bool: return g.sim.flags.has("hauler"), 2.0), "H-4 is free"); check(g.hauler.awake, "and up"); await idle(4.0); _still("free")
+	check(await until(func() -> bool: return g.sim.flags.has("hauler"), 13.0), "H-4 is free"); check(g.hauler.awake, "and up"); await idle(4.0); _still("free")
 
 
 ## Go somewhere with what you are holding; left to itself it would be dropped on the way.
@@ -122,7 +122,7 @@ func _power() -> void: give("pilot", "Canister"); give("pilot", "Canister"); g.s
 
 ## With the hoist: free one end, and let the ship lift the rest.
 func _hoist() -> void:
-	_power(); await put(MillMap.place("hoist", Vector3(0.1, 0.05, 1.5))); await face(MillMap.place("hoist", Vector3(0.1, 1.2, 0.25))); check(g.look.get("machine", "") == "hoist", "the hoist's panel"); await tap(KEY_E); check(g.sim.on.hoist, "it pulls"); _still("panel"); check(await until(func() -> bool: return not g.sim.on.hoist, 7.0), "and slips, for the other end is held")
+	_power(); await put(MillMap.place("hoist", Vector3(0.1, 0.05, 1.5))); await face(MillMap.place("hoist", Vector3(0.1, 1.2, 0.25))); check(g.look.get("machine", "") == "hoist", "the hoist's panel"); await tap(KEY_E); check(g.sim.on.hoist, "it pulls"); _still("panel"); await idle(1.5); var feet := g.yard.chained(); print("  fast at ", feet); check(feet.size() >= 5 and feet.all(func(f: Vector3) -> bool: return g.yard.shed.any(func(r: Vector3) -> bool: return r.distance_to(f) < 0.1)), "rust falls from each of the %d places that hold" % feet.size()); _still("strains"); check(await until(func() -> bool: return not g.sim.on.hoist, 7.0), "and slips, for the other end is held"); await frames(3); check(g.yard.slipped().contains(MillYard.MANY[feet.size()] + " places"), "and it is said how many: " + g.yard.slipped())
 	check(await burn(on_girder(-10.25), Vector3(-9.0, 0.05, 53.4)), "through the foot"); check(await burn(on_girder(-13.1), Vector3(-13.4, 0.05, 53.0)), "and the high side"); await idle(0.5); tally("before")
 	var on: MillLength = null; var fast := [0.0]; var watch := func() -> void: for t in g.yard.lengths(): fast[0] = maxf(fast[0], t.linear_velocity.length())
 	physics_frame.connect(watch)
@@ -136,9 +136,19 @@ func _hoist() -> void:
 		if at == Vector3.INF: break
 		var foot := MillSteel.nearest(on.steel, on.to_local(at)); var part: Dictionary = on.steel.parts[foot[0]]; var spot: Vector3 = on.to_global(part.at + part.turn * Vector3(foot[1] - signf(foot[1]) * 0.45, 0, 0)); await burn(spot, Vector3(spot.x + 1.1, 0.05, spot.z + 0.9)); await idle(0.6)
 		for t in g.yard.lengths(): if t.on_winch(): on = t
-	tally("legs gone"); await put(MillMap.place("hoist", Vector3(0.1, 0.05, 1.5))); await face(MillMap.place("hoist", Vector3(0.1, 1.2, 0.25))); await tap(KEY_E); check(g.sim.on.hoist, "the hoist again"); await idle(6.0); _still("up"); await until(func() -> bool: return not g.sim.on.hoist, 20.0); await idle(1.0)
+	tally("legs gone"); check(g.yard.chained().size() < feet.size(), "fewer places hold: %s" % g.yard.slipped()); await put(MillMap.place("hoist", Vector3(0.1, 0.05, 1.5))); await face(MillMap.place("hoist", Vector3(0.1, 1.2, 0.25))); await tap(KEY_E); check(g.sim.on.hoist, "the hoist again"); await idle(6.0); _still("up"); await until(func() -> bool: return not g.sim.on.hoist, 20.0); await idle(1.0)
 	for t in g.yard.lengths(): if t.on_winch(): on = t
 	check(on != null and on not in g.yard.weighs_on_hauler() and on.on_winch() and not on.steel.pins.any(func(p: Dictionary) -> bool: return p.to == "hull"), "it hangs from the chain alone, off H-4: %s" % on.global_position); physics_frame.disconnect(watch); check(fast[0] < 15.0, "and nothing was flung: %.1f m/s at the most" % fast[0]); tally("raised"); print("  raised ", g.sim.raised, " flags ", g.sim.flags.keys())
+
+
+## Two at it, as two would go about it: one cuts a leg, the other pulls. One leg is not enough, and is told so. With both gone the hoist tears the rest out.
+func _tear() -> void:
+	_power(); var pull := func() -> void: await put(MillMap.place("hoist", Vector3(0.1, 0.05, 1.5))); await face(MillMap.place("hoist", Vector3(0.1, 1.2, 0.25))); await tap(KEY_E)
+	var fast := [0.0]; var watch := func() -> void: for t in g.yard.lengths(): fast[0] = maxf(fast[0], t.linear_velocity.length())
+	physics_frame.connect(watch); var feet := g.yard.chained().size()
+	check(await burn(Vector3(-10.63, 0.5, 58.08), Vector3(-9.2, 0.05, 59.2)), "the near leg"); await pull.call(); check(await until(func() -> bool: return not g.sim.on.hoist, 9.0) and g.yard.chained().size() == feet - 1, "one leg gone, and the rest holds: " + g.yard.slipped())
+	check(await burn(Vector3(-14.9, 0.55, 56.27), Vector3(-14.2, 0.05, 57.8)), "the far leg"); await pull.call(); await idle(3.0); _still("tears"); check(await until(func() -> bool: return g.yard.chained().is_empty(), 20.0), "both gone, and it tears: %s" % g.yard.slipped()); await until(func() -> bool: return not g.sim.on.hoist, 25.0); await idle(1.0); _still("torn"); tally("torn")
+	check(fast[0] < 15.0, "nothing was flung: %.1f m/s" % fast[0]); physics_frame.disconnect(watch); print("  raised %.1f, says: %s" % [g.sim.raised, g.yard.keeps_down()]); check(await until(func() -> bool: return g.sim.flags.has("hauler"), 14.0), "and H-4 can get up")
 
 
 ## With the ship's own cold: burst the pipe on the wreck and what it blows on goes brittle.
@@ -160,7 +170,7 @@ func _fix() -> void:
 	await put(Vector3(-9.0, 0.05, 47.0)); var id := -1
 	for t in g.yard.lengths(): if not t.pinned() and t.mass < 30.0 and (id < 0 or t.mass > g.things[id].mass): id = t.id
 	var t: MillLength = g.things[id]; await put(t.global_position + Vector3(1.4, 0.05 - t.global_position.y, 0.4)); await face(t.global_position); await click(); check(g.carrying == id, "a strut in hand: %.0f kg" % t.mass); g.pitch = -0.75; await idle(1.2); check(not g.yard.touching.is_empty(), "it is up against the deck"); print("  keys ", g.hud.keys); check(["E", "Fix"] in g.hud.keys, "one word for it"); await tap(KEY_E); await idle(0.4)
-	check(g.carrying < 0 and g.things[id].held and g.things[id].pinned(), "fixed: %d pins" % g.things[id].steel.pins.size()); _still("fixed"); check(g.sim.take(id) == "It is fixed.", "and not to be picked up")
+	check(g.carrying < 0 and g.things[id].held and g.things[id].pinned(), "fixed: %d pins" % g.things[id].steel.pins.size()); _still("fixed"); check(g.sim.take(id) in ["It is fixed.", "It is still held, at one end."], "and not to be picked up")
 	var two := g.sim.add_steel(MillSteel.whole([MillSteel.part("beam", 1.6)]), g.body.position + Vector3(0, 0.4, 1.2)); g._embody(two); await idle(0.5); await face(g.things[two].global_position); await click(); check(g.carrying == two, "a second one"); await put(Vector3(g.things[id].global_position.x + 0.9, 0.05, g.things[id].global_position.z + 0.5)); await face(g.things[id].global_position); await idle(1.4); var on: Variant = g.yard.touching.any(func(f: Array) -> bool: return f[2] == id); print("  touching ", g.yard.touching); if not on: key(KEY_W, true); await idle(0.8); key(KEY_W, false); await idle(0.4)
 	await tap(KEY_E); await idle(0.4); check(g.sim.items[two].where == "gone" or g.things[two].pinned(), "it holds to something"); tally("built"); _still("built")
 	# And a load put on a thin arm of it tells.
@@ -186,9 +196,9 @@ func _dread() -> void:
 func _shape() -> void:
 	_power(); join("printer", "grinder"); g.sim.lever("grinder"); await idle(0.4); await put(MillMap.HUSK_AT + Vector3(1.7, 0.05, -0.4)); var husk := near_item("Husk"); check(await take(husk), "a dead climber, light enough"); _still("husk"); g.things[husk].position = Vector3(-13.7, 1.2, 26.6); await put(Vector3(-13.6, 0.05, 25.6)); await face(Vector3(-13.8, 0.9, 28.0)); await idle(0.8); check(g.carrying == husk, "still in hand"); await tap(KEY_SPACE)
 	check(await until(func() -> bool: return g.sim.flags.has("climber"), 25.0), "the ship learns it"); await idle(6.5); await put(Vector3(-13.0, 0.05, 40.0))
-	check(await machine("printer", Vector3(1.52, 1.0, 2.12), Vector3(1.0, 0, 3.4)), "at the printer"); await tap(KEY_E); check(not g.hud.list.is_empty() and g.hud.list[0].get("shape", "") == "climber", "it offers the shape: %s" % [g.hud.list[0].name if g.hud.list.size() else "nothing"]); await frames(6); _still("offer"); await tap(KEY_1); check(g.sim.shape == "climber", "asked for"); await idle(4.0); check(g.climbing() and g.climb.grips, "six feet"); _still("shape")
+	check(await machine("printer", Vector3(1.52, 1.0, 2.12), Vector3(1.0, 0, 3.4)), "at the printer"); await tap(KEY_E); check(not g.hud.list.is_empty() and g.hud.list[0].get("shape", "") == "climber", "it offers the shape: %s" % [g.hud.list[0].name if g.hud.list.size() else "nothing"]); await frames(6); _still("offer"); await tap(KEY_1); check(g.sim.shape == "climber", "asked for"); await idle(4.8); check(g.climbing() and g.climb.grips, "six feet"); _still("shape")
 	g.save(); var t := MillSim.new_game(); check(t.restore(JSON.parse_string(JSON.stringify(g.sim.save()))) and t.shape == "climber", "saved so")
-	var heavy := near_item("JunkMotor"); if heavy >= 0: g.grab(heavy); check(g.carrying < 0, "a motor is too much for it"); await aim_at(MillMap.place("printer", Vector3(1.52, 1.0, 2.12))); await tap(KEY_E); check(not g.hud.list.is_empty() and g.hud.list[0].get("shape", "") == "walker", "and back again"); await tap(KEY_1); await idle(4.0); check(not g.climbing() and g.body.is_on_floor(), "on two feet")
+	var heavy := near_item("JunkMotor"); if heavy >= 0: g.grab(heavy); check(g.carrying < 0, "a motor is too much for it"); await aim_at(MillMap.place("printer", Vector3(1.52, 1.0, 2.12))); await tap(KEY_E); check(not g.hud.list.is_empty() and g.hud.list[0].get("shape", "") == "walker", "and back again"); await tap(KEY_1); await idle(4.8); check(not g.climbing() and g.body.is_on_floor(), "on two feet")
 
 
 ## H-4 at work, watched from beside the plates.

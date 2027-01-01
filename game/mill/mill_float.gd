@@ -19,6 +19,8 @@ const OFF := 0.44
 const UNDER := 0.11
 ## How far apart the hands take hold.
 const GRIPS := 0.80
+## How far round a thick line from the top of it each hand lies, in radians.
+const ROUND_IT := 0.75
 ## Adrift and as good as still for so long, with gas and without, or on the way to nowhere for so long without, the ship fetches a droid.
 const STRANDED := 20.0
 const HELPLESS := 3.0
@@ -113,7 +115,7 @@ func fetched() -> void:
 	if MillParasol.within(game.body.position): game.wake_at(MillParasolRoom.WAKES, "Your line wound you back."); return
 	if MillGate.within(game.body.position): game.wake_at(MillGate.WAKES, "Your line wound you back."); return
 	if MillKettle.within(game.body.position) or game.body.position.distance_to(MillTurn.STILL) < MillWire.FAR: _set_off(); jets.brought = MillJets.OVER; footed = false; game.climb.grips = false; game.hud.tell("You fell off it. The ship has you."); return
-	var beam := game.sim.intake.pull(game.sim) > 0.0; leave(game.body.velocity); footed = false; _snag = 0.0; jets.bring(beam); game.climb.grips = false; game.air.at("motion" if beam else "servo", middle(), 0.6, 0.5, 10.0); game.hud.tell("The ship has you." if beam or not game.sim.reel.is_home() else "A line from the ship has you.")
+	var beam := game.sim.intake.pull(game.sim) > 0.0; leave(game.body.velocity); footed = false; _snag = 0.0; jets.bring(beam); game.climb.grips = false; game.air.at("motion" if beam else "servo", middle(), 0.6, 0.5, 10.0); game.hud.tell("Too far out for it to hear a droid with no line. The ship has you." if game.rock.lost(middle()) and not game.sim.reel.fast else "The ship has you." if beam or not game.sim.reel.is_home() else "A line from the ship has you.")
 
 
 ## Whether the ship could take one across from here: to Long Tom or the Kettle, looking that way from her deck, or home from the one's still
@@ -166,10 +168,14 @@ func _carried(hop: bool, dt: float) -> void:
 	game.moved_to(MillTurn.STILL + MillOver.HOLD, Basis(Vector3.BACK, -t.angle)); b.velocity = Vector3.ZERO; game.sim.flags.aboard = true
 
 
+## May one let go on the way home? With gas to go on with, and only where the ship can hear one.
+func lets_go() -> bool: return jets.brought != MillJets.NOT and jets.gas > 0.0 and not game.rock.lost(game.body.position if jets.brought != MillJets.OVER else over.at(game.sim.turn))
+
+
 ## The ride home. Who still has gas may let go of it.
 func ride(hop: bool, dt: float) -> void:
 	if jets.brought == MillJets.OVER: _carried(hop, dt); return
-	var b := game.body; feel(dt); _idle = 0.0; _dry = 0.0; if hop and jets.gas > 0.0 and not game.rock.lost(b.position): jets.leave(); _off = 0.8; return
+	var b := game.body; feel(dt); _idle = 0.0; _dry = 0.0; if hop and jets.gas > 0.0 and not game.rock.lost(b.position): jets.leave(); b.velocity = b.velocity.limit_length(MillJets.LETS); _off = 0.8; return
 	var body := game.rock.body; var at := game.rock.ground.position; var lumps: Array[Vector4] = [Vector4(at.x, at.y, at.z, body.radius * 1.1), Vector4(MillTender.AT.x, MillTender.AT.y, MillTender.AT.z, 9.0)]
 	b.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING; b.velocity = jets.drawn(b.position, b.velocity, stood, lumps, dt); var was := b.position; var asked := b.velocity.length() * dt; b.move_and_slide()
 	# Caught on something, with no way round it: that is when the lights go out for a moment.
@@ -286,7 +292,13 @@ func climb_along(go: Vector2, hurry: bool, hop: bool, dt: float) -> void:
 
 ## Where the two hands are on it: each stays where it took hold until the body has gone by.
 func hands() -> Array[Vector3]:
-	var t := on + 0.28 * _way; return [rope.at(minf(snappedf(t, GRIPS), rope.long)), rope.at(minf(snappedf(t + GRIPS * 0.5, GRIPS) - GRIPS * 0.5, rope.long))]
+	var t := on + 0.28 * _way; return [_palm(snappedf(t, GRIPS), -1.0), _palm(snappedf(t + GRIPS * 0.5, GRIPS) - GRIPS * 0.5, 1.0)]
+
+
+## A palm lies on the skin of it, a little round to its own side. Only the boat's cable is thicker than a hand closes on.
+func _palm(t: float, right: float) -> Vector3:
+	var m := minf(t, rope.long); var thick := MillDray.SKIN if rope == MillTender.ROPE else 0.0; var up := rope.side(m)
+	return rope.at(m) + up.rotated(rope.along(m) * _way, right * ROUND_IT) * thick
 
 
 ## On two legs with nothing under them.

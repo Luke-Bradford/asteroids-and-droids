@@ -42,7 +42,12 @@ func read(f: ConfigFile) -> void:
 	hints = clampi(int(f.get_value("play", "hints", 1)), 0, 1); asked = bool(f.get_value("play", "asked", false)); knocked = bool(f.get_value("play", "knocked", false)); controls.restore(f)
 
 
+## Is this a game under test? Then nothing the player has is written to or thrown away.
+static func testing() -> bool: return OS.has_environment("AAD_SANDBOX") or Engine.get_main_loop().get_script() != null
+
+
 func store() -> void:
+	if testing(): return
 	var f := ConfigFile.new()
 	f.set_value("video", "quality", quality); f.set_value("video", "chosen", quality_chosen); f.set_value("video", "fullscreen", fullscreen); f.set_value("video", "damage", damage); f.set_value("video", "eye", eye)
 	f.set_value("input", "sensitivity", sensitivity); f.set_value("audio", "volume", volume); f.set_value("play", "hints", hints); f.set_value("play", "asked", asked); f.set_value("play", "knocked", knocked); controls.store(f)
@@ -50,8 +55,10 @@ func store() -> void:
 
 
 func apply(view: Viewport, env: Environment, sun: Light3D) -> void:
-	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
-	# Very large windows are drawn smaller and scaled up; the damaged cameras hide it.
+	# Built up over several frames, at full size too: it is its own smoothing. The older way, one frame at a time, drew a hard line round
+	# every edge, and everything looked like a cartoon of itself. No sharpening either: the eye does that.
+	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2; view.fsr_sharpness = 2.0; view.use_taa = false
+	# Very large windows are drawn smaller and scaled up.
 	var fit := minf(1.0, 1500.0 / maxf(1.0, view.get_visible_rect().size.y))
 	view.scaling_3d_scale = [0.6, 0.8, 1.0][quality] * fit
 	env.ssil_enabled = quality == 2; env.ssr_enabled = quality == 2; env.ssao_enabled = quality >= 1; env.volumetric_fog_enabled = quality >= 1
@@ -59,6 +66,8 @@ func apply(view: Viewport, env: Environment, sun: Light3D) -> void:
 	sun.shadow_enabled = quality >= 1
 	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192][quality], true)
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][quality])
+	# And of lamps.
+	RenderingServer.positional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][quality])
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, volume)))
 	if DisplayServer.get_name() != "headless":
 		var want := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
