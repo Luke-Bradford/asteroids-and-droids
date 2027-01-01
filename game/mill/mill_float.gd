@@ -19,6 +19,8 @@ const OFF := 0.44
 const UNDER := 0.11
 ## How far apart the hands take hold.
 const GRIPS := 0.80
+## How far round a thick line from the top of it each hand lies, in radians.
+const ROUND_IT := 0.75
 ## Adrift and as good as still for so long, with gas and without, or on the way to nowhere for so long without, the ship fetches a droid.
 const STRANDED := 20.0
 const HELPLESS := 3.0
@@ -290,7 +292,13 @@ func climb_along(go: Vector2, hurry: bool, hop: bool, dt: float) -> void:
 
 ## Where the two hands are on it: each stays where it took hold until the body has gone by.
 func hands() -> Array[Vector3]:
-	var t := on + 0.28 * _way; return [rope.at(minf(snappedf(t, GRIPS), rope.long)), rope.at(minf(snappedf(t + GRIPS * 0.5, GRIPS) - GRIPS * 0.5, rope.long))]
+	var t := on + 0.28 * _way; return [_palm(snappedf(t, GRIPS), -1.0), _palm(snappedf(t + GRIPS * 0.5, GRIPS) - GRIPS * 0.5, 1.0)]
+
+
+## A palm lies on the skin of it, a little round to its own side. Only the boat's cable is thicker than a hand closes on.
+func _palm(t: float, right: float) -> Vector3:
+	var m := minf(t, rope.long); var thick := MillDray.SKIN if rope == MillTender.ROPE else 0.0; var up := rope.side(m)
+	return rope.at(m) + up.rotated(rope.along(m) * _way, right * ROUND_IT) * thick
 
 
 ## On two legs with nothing under them.
