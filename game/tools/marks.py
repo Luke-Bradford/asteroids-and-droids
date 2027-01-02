@@ -3938,7 +3938,7 @@ def fronts():
     the grinder nothing is, for it stands twice. The rest is wear."""
     ink, pen = (38, 32, 24), (26, 24, 22)
     yield "fb3", words(["FB-3"], STENCIL, 300, ink, much=0.40, spread=4)
-    yield "hot", words(["HOT"], STENCIL, 200, CREAM, much=0.42, spread=3)
+    yield "hot", words(["HOT"], STENCIL, 200, CREAM, much=0.16, spread=3)
     yield "hundreds", words(["100   K.M.", "200   K.M.", "300   Osk", "400   K.M.", "500   J.R.", "600   J.R.", "700   Ines", "800   J.R."], HAND, 74, pen, gap=1.16, much=0.10)
     yield "level", filled_to()
     yield "soot1", soot_up(3, 1800, 400, 0.40)
