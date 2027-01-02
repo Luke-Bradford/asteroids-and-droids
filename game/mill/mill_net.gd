@@ -75,6 +75,12 @@ func setup(g: MillGame, l: MillLink) -> void:
 		_kept = link.whole.save; link.whole = {}; mate.arrive(sim.bodies[0].me.at); _armed = sim.armed; _dressed = sim.worn.duplicate(); link.send({"k": "here"}); link.settled()
 
 
+## What there is to do, and what has come upon the other one besides, as long as it matters.
+func aim(own: Array[String]) -> Array[String]:
+	if alone() or not mate.here or not sim.armed or sim.bodies[mate.who].armed or sim.flags.has("commons"): return own
+	return [own[0], own[1] + " And something has the other one's cutter, over on the dark side."]
+
+
 ## Nobody else is aboard.
 func alone() -> bool: return not mate.here
 ## Is this in the other droid's hands?

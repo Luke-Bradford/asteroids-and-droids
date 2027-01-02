@@ -1812,7 +1812,7 @@ func _where(e: Dictionary) -> Vector3:
 
 
 func _write(dt: float) -> void:
-	hud.aim = dream.aim() if dream.lying() else (yards.aim() if yards.here() else sim.aim()); hud.store = sim.store; hud.recall = settings.controls.down("aim") or dream.lying(); hud.tray = []
+	hud.aim = dream.aim() if dream.lying() else (yards.aim() if yards.here() else net.aim(sim.aim()) if net != null else sim.aim()); hud.store = sim.store; hud.recall = settings.controls.down("aim") or dream.lying(); hud.tray = []
 	# Who asks is told what still lies there, and that is less each time something has come off.
 	if hud.recall and not hud.aim.is_empty() and hud.aim[0] == MillSim.ALIVE and (hud.aim[1] as String).begins_with(MillSim.LIES): var lies := yard.lies_on(); if lies != "": hud.aim = [MillSim.ALIVE, MillSim.LIES + " " + lies]
 	for k in MillSim.TRAY: var n := sim.in_place(sim.pocket(k)); hud.tray.append(sim.called(n) if n >= 0 else "")

@@ -760,9 +760,9 @@ func _guest_brush() -> void:
 # --- what the other one sees ----------------------------------------------------------------------------------------
 
 func _host_seen() -> void:
-	await _lit(); await put(Vector3(-9.6, 0.05, 12.0)); g.yaw = 0.0; g.sim.flags.climber = true; await _open(); check(g.seen.why == "" and not g.seen.visible, "nothing is sent for nothing"); tell("go"); await hear("walks", 90.0)
+	await _lit(); await put(Vector3(-9.6, 0.05, 12.0)); g.yaw = 0.0; g.sim.flags.climber = true; await _open(); check(g.seen.why == "" and not g.seen.visible, "nothing is sent for nothing"); check(not "cutter" in g.hud.aim[1], "and nothing is said"); tell("go"); await hear("walks", 90.0)
 	g.sim.lever("hall"); await idle(2.0); g.dread._on = 1; g.dread.steal(); check(await real(func() -> bool: return not g.sim.bodies[1].armed, 10.0), "it is robbed"); check(await real(func() -> bool: return g.seen.why == "robbed", 5.0) and g.sim.armed, "and this one sees it")
-	await idle(3.0); check(g.seen.visible and g.seen._picture.size == MillSeen.DOTS, "the picture is on show"); _still("robbed"); check(await real(func() -> bool: return not g.seen.visible, 20.0), "and goes again"); tell("robbed")
+	await idle(3.0); check(g.seen.visible and g.seen._picture.size == MillSeen.DOTS, "the picture is on show"); check("cutter" in g.hud.aim[1] and g.hud.aim[0] == g.sim.aim()[0], "who asks what there is to do is told of it too: %s" % [g.hud.aim]); _still("robbed"); check(await real(func() -> bool: return not g.seen.visible, 20.0), "and goes again"); tell("robbed")
 	g.sim.lever("hall"); await hear("up the wall", 90.0); await idle(2.5); check(g.seen.why == "robbed", "another so soon is not sent"); g.seen.age = 9999.0; check(await real(func() -> bool: return g.seen.why == "climbs", 10.0), "what it sees from up there comes here"); await idle(3.0); _still("climbs")
 	g.seen.age = 9999.0; await idle(3.0); check(g.seen.had.climbs == 1, "once"); tell("seen"); await hear("down", 90.0)
 	await put(Vector3(-9.6, 0.05, 41.0)); g.seen.had.clear(); g.seen.age = 9999.0; tell("near"); await hear("up again", 90.0); await idle(2.5); check(g.seen.had.is_empty(), "who stands by it looks for itself"); tell("end")
