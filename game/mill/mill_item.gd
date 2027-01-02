@@ -99,7 +99,7 @@ func _plain() -> MeshInstance3D:
 
 ## Somebody walks into it. They lean on it as one does who wants it along and not over: never with more than gets it going, and with a hand on top, so that what
 ## stands goes upright until it has come to rest. Over an edge, or at a run (`hard`), nobody steadies it.
-const GETS := 12.0
+const GETS := 60.0
 const STEADIED := 1.5
 var _led := 0.0
 static func shove(r: RigidBody3D, way: Vector3, pace: float, dt: float, hard := false) -> void:
