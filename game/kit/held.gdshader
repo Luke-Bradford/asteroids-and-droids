@@ -21,7 +21,9 @@ void fragment() {
 		ring += h.w * exp(-edge * edge) * exp(-h.z * 7.0) * smoothstep(0.25, 0.75, soft(off * 4.0 - h.xy * 7.0)) * 0.55;
 	}
 	float seen = 1.0 - abs(dot(NORMAL, VIEW));
-	// Frost: fingers of it, reaching in from the rim by as much as they like.
-	float reach = 0.10 * soft(vec2(turn * 5.0, 3.0)) + 0.05 * soft(vec2(turn * 23.0, 9.0)) + 0.02 * soft(at * 40.0); float frost = smoothstep(1.0 - reach, 1.0 - reach + 0.05, side) * (0.4 + 0.6 * soft(at * 26.0)) * smoothstep(1.02, 0.99, side);
+	// Frost: it creeps in from the rim in drifts, further in some places than others, thins as it goes and ends in crumbs. Told by where a place is and never by
+	// its angle alone, or every finger of it is a straight tooth.
+	vec2 round_ = at / max(length(at), 0.001); float reach = 0.045 + 0.085 * soft(round_ * 2.6 + 7.0) * soft(round_ * 1.1 + 3.0) * 2.0; vec2 bent = at + 0.10 * vec2(soft(at * 5.0), soft(at * 5.0 + 9.0));
+	float drift = soft(bent * 4.0 + 2.0) * 0.5 + soft(bent * 11.0) * 0.3 + soft(bent * 31.0) * 0.2; float in_ = (side - 1.0 + reach) / reach; float frost = smoothstep(0.0, 0.55, in_ - (1.0 - drift) * 0.75) * (0.35 + 0.65 * soft(bent * 47.0)) * smoothstep(1.02, 0.99, side);
 	ALBEDO = (vec3(0.28, 0.72, 1.0) * (rim * 0.05 + seen * 0.012 + ring * 0.25) + vec3(0.62, 0.78, 0.90) * frost * 0.22) * power;
 }

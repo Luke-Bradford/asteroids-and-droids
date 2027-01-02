@@ -70,6 +70,20 @@ Metal needs something to reflect. Without a reflection of the room it goes black
 - **How dark is dark:** in a lit room the far wall can still be read. Tones under 6 only inside openings and behind machines, 11% of the picture at most. Lamps and sunlit metal must reach white; in our interiors almost nothing does.
 - **Dread is one dark doorway in a room you can see,** not a dark room. Before the power is on, the droid's own lamp must obey the same numbers inside its beam.
 
+### What touches what
+
+- Nothing here stands on the floor until the floor is dark under it. The lamps draw little of that: each loose thing carries a dark patch under its feet and a wide faint one about it, and each cable a dark line along where it lies (`mill/mill_item.gd`, `kit/cable_shade.gdshader`).
+- A wide frosted lamp throws no thin shadows, only a soft shade under its own foot.
+- Sunlit stone lights its own hollows. Black there reads as a hole.
+
+### What went wrong before, and why
+
+- Fully metallic undercoat is pitch black in a dim hall: give it some paint or some dirt.
+- Many small smooth squares, each its own grey, read as pixels from afar. Near to each other in tone, and rough.
+- Frost, damp and dust told by angle alone grow straight teeth. Tell them by place.
+- Old oil dries to a dark skin. Only the deepest of it shines.
+- Lettering may wear, but no letter may turn into another.
+
 ## Signs and labels
 Three kinds: **stencilled** (100 to 300 mm, B612 Mono capitals, broken strokes, overspray, a little crooked), **plates** (small print, four screws, one corner bent), **by hand** (paint stick, chalk, tape). They say only what a tired person needs to know:
 `MILL HALL 4` · `FR 118 P` · `DRUM 2` · `HALL FUSE` · `COLD LINE - DO NOT CUT` · `LIFT HERE 4 t` · `KEEP CLEAR OF RING` · by hand: `sticks - lift first`, `this one leaks`, tally strokes, a date.
