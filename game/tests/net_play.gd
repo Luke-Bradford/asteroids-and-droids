@@ -756,3 +756,19 @@ func _guest_brush() -> void:
 		key(KEY_W, false); for k in 15: await idle(0.1); least = minf(least, t.global_basis.y.dot(up))
 		check(least > 0.93, "%s is seen to stay up: %.2f" % [kind, least]); check(t.position.distance_to(from) > 0.25, "and to go along: %.2f m" % t.position.distance_to(from)); tell(kind + " walked"); await hear(kind + " seen")
 	tell("end")
+
+# --- what the other one sees ----------------------------------------------------------------------------------------
+
+func _host_seen() -> void:
+	await _lit(); await put(Vector3(-9.6, 0.05, 12.0)); g.yaw = 0.0; g.sim.flags.climber = true; await _open(); check(g.seen.why == "" and not g.seen.visible, "nothing is sent for nothing"); tell("go"); await hear("walks", 90.0)
+	g.sim.lever("hall"); await idle(2.0); g.dread._on = 1; g.dread.steal(); check(await real(func() -> bool: return not g.sim.bodies[1].armed, 10.0), "it is robbed"); check(await real(func() -> bool: return g.seen.why == "robbed", 5.0) and g.sim.armed, "and this one sees it")
+	await idle(3.0); check(g.seen.visible and g.seen._picture.size == MillSeen.DOTS, "the picture is on show"); _still("robbed"); check(await real(func() -> bool: return not g.seen.visible, 20.0), "and goes again"); tell("robbed")
+	g.sim.lever("hall"); await hear("up the wall", 90.0); await idle(2.5); check(g.seen.why == "robbed", "another so soon is not sent"); g.seen.age = 9999.0; check(await real(func() -> bool: return g.seen.why == "climbs", 10.0), "what it sees from up there comes here"); await idle(3.0); _still("climbs")
+	g.seen.age = 9999.0; await idle(3.0); check(g.seen.had.climbs == 1, "once"); tell("seen"); await hear("down", 90.0)
+	await put(Vector3(-9.6, 0.05, 41.0)); g.seen.had.clear(); g.seen.age = 9999.0; tell("near"); await hear("up again", 90.0); await idle(2.5); check(g.seen.had.is_empty(), "who stands by it looks for itself"); tell("end")
+func _guest_seen() -> void:
+	await _aboard(); await hear("go"); await put(Vector3(-9.0, 0.05, 62.0)); g.yaw = PI; g.lamp.visible = true; await idle(0.5); tell("walks"); await real(func() -> bool: return not g.sim.armed, 30.0); await idle(0.4); _still("robbed"); await hear("robbed", 90.0); check(g.seen.why == "", "the one it happens to gets no picture of it")
+	await put(Vector3(-13.0, 0.05, 40.0)); check(await machine("printer", Vector3(1.52, 1.0, 2.12), Vector3(1.0, 0, 3.4)), "at the printer"); await tap(KEY_E); await frames(6); await tap(KEY_1); await idle(4.5); check(g.climbing() and g.climb.grips, "six feet"); await _scale(); tell("up the wall"); await hear("seen", 90.0); check(g.seen.why == "", "nor of this")
+	await put(Vector3(-13.6, 0.05, 45.0)); tell("down"); await hear("near", 90.0); await _scale(); tell("up again"); await hear("end")
+func _scale() -> void:
+	await put(Vector3(-13.6, 0.05, 45.0)); await idle(0.6); g.yaw = PI / 2; g.pitch = 0.0; key(KEY_W, true); check(await until(func() -> bool: return g.body.position.y > 2.6, 9.0), "up the wall: %s" % g.body.position); key(KEY_W, false)
