@@ -44,6 +44,9 @@ var was := PackedVector3Array()
 var tint := Color(0, 0, 0)
 var skin := ShaderMaterial.new()
 var _tube := MeshInstance3D.new()
+## The dark under it, where it lies on something.
+var _shade := MeshInstance3D.new()
+var _dark := ShaderMaterial.new()
 ## Where everything was a step ago, and whether it has been drawn since it moved.
 var _from := PackedVector3Array()
 var _held_from: Array = [null, null]
@@ -69,6 +72,7 @@ var _amount := 0.0
 func setup(long: float, a: Vector3, b: Vector3, colour := Color(0, 0, 0), out := Vector3.ZERO, far := Vector3.ZERO) -> void:
 	length = long; tint = colour; skin.shader = load("res://kit/cable.gdshader"); var n := clampi(int(long / LINK) + 1, 6, MOST)
 	_tube.mesh = _pipe(n); _tube.material_override = skin; _tube.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; add_child(_tube)
+	_dark.shader = preload("res://kit/cable_shade.gdshader"); _shade.mesh = _pipe(n, 1); _shade.material_override = _dark; _shade.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; _shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(_shade); _dark.set_shader_parameter("count", n)
 	var line: Array[Vector3] = [a]; var way := b - a; way.y = 0.0; var ahead := out if out != Vector3.ZERO else (way.normalized() if way.length() > 0.1 else Vector3.RIGHT); var low := minf(a.y, b.y); var c := a + ahead * 0.75; c.y = low; var d := b + far * 0.75; var spare := long - a.distance_to(c) - c.distance_to(d) - d.distance_to(b)
 	if spare > 1.2:
 		var turns := maxf(1.0, roundf(spare / (TAU * 0.42))); var wide := spare / (TAU * turns); var toward := d - c; toward.y = 0.0; toward = toward.normalized() if toward.length() > 0.1 else ahead; var side := toward.cross(Vector3.UP); var count := int(turns * 16.0)
@@ -220,12 +224,12 @@ func _pulled(line: PackedVector3Array, k: int) -> bool: return k >= 0 and k < li
 
 
 ## A straight tube with nothing in it but how far along and how far round: the shader does the rest.
-static func _pipe(n: int) -> ArrayMesh:
+static func _pipe(n: int, round_ := SIDES) -> ArrayMesh:
 	var v := PackedVector3Array(); var uv := PackedVector2Array(); var ix := PackedInt32Array(); var m := (n - 1) * RINGS + 1
 	for k in m:
-		for s in SIDES + 1: v.append(Vector3(0, 0, k * 0.01)); uv.append(Vector2(s / float(SIDES), k / float(RINGS)))
+		for s in round_ + 1: v.append(Vector3(0, 0, k * 0.01)); uv.append(Vector2(s / float(round_), k / float(RINGS)))
 		if k > 0:
-			for s in SIDES: var b := (k - 1) * (SIDES + 1) + s; var c := b + SIDES + 1; ix.append_array([b, c, b + 1, b + 1, c, c + 1])
+			for s in round_: var b := (k - 1) * (round_ + 1) + s; var c := b + round_ + 1; ix.append_array([b, c, b + 1, b + 1, c, c + 1])
 	var nm := PackedVector3Array(); nm.resize(v.size()); nm.fill(Vector3.UP); var made := []; made.resize(Mesh.ARRAY_MAX); made[Mesh.ARRAY_VERTEX] = v; made[Mesh.ARRAY_NORMAL] = nm; made[Mesh.ARRAY_TEX_UV] = uv; made[Mesh.ARRAY_INDEX] = ix
 	var out := ArrayMesh.new(); out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, made); return out
 
@@ -253,6 +257,20 @@ func _show(part: float) -> void:
 		if side == Vector3.ZERO: side = way.cross(Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT)
 		side -= way * side.dot(way); side = side.normalized() if side.length_squared() > 0.0001 else way.cross(Vector3(0.3, 0.9, 0.2)).normalized(); sides[k] = side
 	skin.set_shader_parameter("points", line); skin.set_shader_parameter("sides", sides); _tube.custom_aabb = box.grow(0.3)
+	_dark.set_shader_parameter("under", under(line)); _dark.set_shader_parameter("faces", _rise); _shade.custom_aabb = box.grow(0.3); _shade.visible = _rise.size() == n
+
+
+## Where the dark under each point of it falls, and how dark: full where it lies, less where it is a little off, none where it hangs, nor over an edge.
+const NEAR := 0.05
+func under(line: PackedVector3Array) -> PackedVector4Array:
+	var out := PackedVector4Array(); out.resize(line.size())
+	for k in line.size():
+		var p := line[k]; var off := INF
+		if _rise.size() == line.size() and _rise[k] != Vector3.ZERO: off = (p - _floor[k]).dot(_rise[k])
+		if off < NEAR: p -= _rise[k] * off
+		out[k] = Vector4(p.x, p.y, p.z, 1.0 - smoothstep(THICK * 1.3, NEAR, off))
+	for k in range(1, line.size()): if absf(out[k].y - out[k - 1].y) > 0.04: out[k].w = 0.0; out[k - 1].w = 0.0
+	return out
 
 
 ## Show what it carries: kW from the first end to the second, and how hard the source works.

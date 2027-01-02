@@ -42,6 +42,9 @@ func _rest(what: String, a: Vector3, b: Vector3) -> void:
 		if slept < 0.0 and r.asleep(): slept = k / 60.0
 	var far := 0.0; var low := 0; for j in creep.size(): far = maxf(far, creep[j].distance_to(r.at[j])); low += int(r.at[j].y < 0.06)
 	ok(slept > 0.0 and slept < 5.0, "%s: at rest after %.1f s" % [what, slept]); ok(quick < 0.12, "%s: still quick after 3 s, %.3f m/s" % [what, quick]); ok(far < 0.03, "%s: crept %.3f m after 3 s" % [what, far]); ok(r.strain() < 1.02, "%s: stretched to %.3f lying there" % [what, r.strain()])
+	# It is dark along its foot wherever it lies, and nowhere else.
+	var dark := r.under(r.at); var bare := 0; var hung := 0; for j in dark.size(): bare += int(r.at[j].y < MillRope.THICK * 1.3 and r._rise[j].y > 0.9 and dark[j].w < 0.9); hung += int(r.at[j].y > 0.25 and dark[j].w > 0.0 and (r.at[j] - r._floor[j]).length() > MillRope.NEAR)
+	ok((bare < 3 or not what in ["open floor", "short run, much slack"]) and hung == 0, "%s: %d points lie with no dark under them, %d hang with some" % [what, bare, hung])
 	if what in ["open floor", "short run, much slack"]: ok(low > r.at.size() * 0.7, "%s: only %d of %d points on the floor" % [what, low, r.at.size()])
 	var tight := 9.0; for j in range(1, r.at.size() - 1): tight = minf(tight, r.at[j - 1].distance_to(r.at[j + 1]))
 	ok(tight > MillRope.LINK * 1.1, "%s: folded sharp, %.2f" % [what, tight]); r.free()
