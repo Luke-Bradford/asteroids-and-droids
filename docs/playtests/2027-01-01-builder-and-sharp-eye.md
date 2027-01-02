@@ -48,7 +48,15 @@ build and to do things their own way, and took 168 turns. Eleven was told to loo
 - The end of a steel cover on the floor was drawn out into stripes.
 - Bare metal was black at the start, with the lamp on. The eye now opens when the reflections are ready.
 
+## Done since
+
+- A cabinet fell at a touch, like cardboard. What stands now slides along upright when it is walked into, and falls only if somebody runs into it or pushes it over an edge.
+- There was nothing to make for oneself in the first hour. There is a standing lamp now (`../superpowers/specs/2027-01-01-the-lamp.md`).
+- Things in the lit hall seemed to hover. They keep a wide faint shade about them as well as the dark one under them.
+- Old oil looked like a hole in the floor. It has dried to a dark skin.
+
 ## Not done
 
-- A cabinet falls at a touch, like cardboard.
-- Nothing to make for oneself in the first hour.
+- A hand with a plug in it throws a shadow like a lollipop.
+- Climbing comes late in the first hour.
+- The landing's floor has a joint that does not meet.

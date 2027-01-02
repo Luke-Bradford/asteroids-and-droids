@@ -70,12 +70,15 @@ func _past() -> void:
 func _shy() -> void:
 	await _dark(); _past(); var v := g.vigil; key(KEY_A, true); await idle(2.0); key(KEY_A, false); check(v.act == "" and v._still < 2.5, "it does not come while somebody moves"); check(await until(func() -> bool: return v.act == "waters", 50.0), "it comes when nobody does"); await idle(1.0); await tap(KEY_L); await idle(0.3); check(v.act == "leaves", "a lamp, and it is off"); await face(v.model.global_position); _still("off")
 	# Out over the lip of the garden and across the floor on its feet: it does not fly, nor is it ever facing another way from one moment to the next.
-	var high := 0.0; var flips := 0.0; var faced := v.model.global_basis; var then := g.sim.time; var up := 0.0; var clock := g.sim.time
+	# Looked at a tick at a time: where the machine has other work, one frame holds many, and a step or a turn is missed or counted twice.
+	var ticks := Engine.max_physics_steps_per_frame; Engine.max_physics_steps_per_frame = 1
+	var high := 0.0; var flips := 0.0; var faced := v.model.global_basis; var then := g.sim.time; var up := 0.0; var longest := 0.0; var clock := g.sim.time
 	while v.act == "leaves" and g.sim.time - then < 20.0:
 		await process_frame; var p := v.model.position; var b := v.model.global_basis
 		if p.z < MillVigil.WALL - 2.0: high = maxf(high, p.y - MillVigil.high_at(p) - StalkerModel.RIDE); if g.sim.time > clock: flips = maxf(flips, b.z.angle_to(faced.z) / (g.sim.time - clock))
 		if g.sim.time > clock: faced = b; clock = g.sim.time
-		if p.z < MillVigil.WALL - 2.0 and v.model._limbs.all(func(l: Dictionary) -> bool: return l.t < 1.0): up += root.get_process_delta_time()
-	check(high < 0.60, "it goes over the floor, and not through the air: %.2f m above it" % high); check(flips < 9.0, "and turns to go: %.1f radians a second" % flips); check(up < 1.0, "with a foot under it: %.2f s with none" % up)
+		up = up + root.get_process_delta_time() if p.z < MillVigil.WALL - 2.0 and v.model._limbs.all(func(l: Dictionary) -> bool: return l.t < 1.0) else 0.0; longest = maxf(longest, up)
+	Engine.max_physics_steps_per_frame = ticks
+	check(high < 0.60, "it goes over the floor, and not through the air: %.2f m above it" % high); check(flips < 9.0, "and turns to go: %.1f radians a second" % flips); check(longest < 0.25, "with a foot under it: never more than %.2f s with none" % longest)
 	check(await until(func() -> bool: return v.act == "", 14.0), "and gone"); check(not g.sim.flags.has("ended"), "that was not the end")
 	await tap(KEY_L); v.wait = 0.0; check(await until(func() -> bool: return v.act == "comes", 14.0), "it comes again"); await idle(3.0); g.sim.lever("lance"); await idle(0.3); check(v.act == "leaves", "and is off again when the ship begins to eat: %s" % v.act)
