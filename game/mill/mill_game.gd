@@ -5,6 +5,8 @@ extends Node3D
 const SAVE := "user://mill.save"
 ## How much of one's own pace a great weight can be pushed at where nothing falls.
 const ADRIFT := 0.22
+## Whoever goes faster than this runs.
+const HURRIES := 4.4
 const REACH := 3.2
 const EYE := 1.34
 
@@ -1283,8 +1285,7 @@ func _walk(dt: float) -> void:
 		# What weighs nothing can be put in motion by anybody, but it is no less to set going.
 		var pace := want.dot(way) * maxf(clampf(1.0 - r.mass / 90.0, 0.0, 0.85), ADRIFT if floats.at_loose(r.position) else 0.0)
 		if pace <= 0.0: continue
-		shoving = true; var short := pace - r.linear_velocity.dot(way)
-		if short > 0.0: r.apply_central_impulse(way * short * r.mass)
+		shoving = true; MillItem.shove(r, way, pace, dt, want.length() > HURRIES or floats.at_loose(r.position))
 		if body.velocity.dot(way) < pace: body.velocity += way * (pace - maxf(0.0, body.velocity.dot(way)))
 	# Over a kerb or a cable tray.
 	if body.is_on_wall() and not shoving and want.length() > 0.5 and body.velocity.y <= 0.1:

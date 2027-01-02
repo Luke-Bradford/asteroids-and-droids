@@ -737,3 +737,22 @@ func _guest_lamp() -> void:
 	await tap(KEY_E); check(await until(func() -> bool: return not _burns(n), 0.5), "out at once: %s" % [g.look]); await hear("dark"); await idle(0.5); await tap(KEY_E); check(await until(func() -> bool: return _burns(n), 0.5), "and on"); await idle(1.0)
 	await click(); await idle(0.5); check(g.carrying == n and _burns(n), "in hand"); await hear("seen in hand"); g.let_go(); await idle(1.5); tell("put down")
 	await hear("out"); check(await real(func() -> bool: return not _burns(n), 10.0), "the first has put it out"); await put(Vector3(-9.0, 0.05, 80.0)); await idle(1.5); g.net.ask("light", [n]); tell("asked from afar"); await hear("still out"); check(await real(func() -> bool: return not _burns(n), 5.0), "nor does it seem so here"); await _same("lamp there"); tell("end")
+
+# --- walked into ---------------------------------------------------------------------------------------------------
+
+const TALL: Array[String] = ["JunkRack", "JunkDrum", "Canister"]
+func _host_brush() -> void:
+	await _lit(); await put(Vector3(-6.0, 0.05, 40.0)); await _open()
+	for kind in TALL:
+		var n := g.sim.add(kind, Vector3(-9.0, 0.02, 50.0)); g._embody(n); var t: MillItem = g.things[n]; await idle(1.0); var up := t.global_basis.y; var from := t.position; var least := 1.0; tell(kind, str(n))
+		while not FileAccess.file_exists(_dir + "/" + kind + " walked"): least = minf(least, t.global_basis.y.dot(up)); await process_frame
+		check(least > 0.93, "%s stays up when the other walks into it: %.2f" % [kind, least]); check(t.position.distance_to(from) > 0.25, "and goes along: %.2f m" % t.position.distance_to(from)); t.position = Vector3(-3.0, 0.5, 60.0); t.linear_velocity = Vector3.ZERO; tell(kind + " seen")
+	await hear("end")
+func _guest_brush() -> void:
+	await _aboard()
+	for kind in TALL:
+		var n := int(await hear(kind)); check(await real(func() -> bool: return g.things.has(n), 15.0), kind + " is there"); var t: MillItem = g.things[n]; await put(Vector3(-9.0, 0.05, 51.6)); g.yaw = 0.0; await idle(0.4); var up := t.global_basis.y; var from := t.position; var least := 1.0
+		key(KEY_W, true); for k in 25: await idle(0.1); least = minf(least, t.global_basis.y.dot(up))
+		key(KEY_W, false); for k in 15: await idle(0.1); least = minf(least, t.global_basis.y.dot(up))
+		check(least > 0.93, "%s is seen to stay up: %.2f" % [kind, least]); check(t.position.distance_to(from) > 0.25, "and to go along: %.2f m" % t.position.distance_to(from)); tell(kind + " walked"); await hear(kind + " seen")
+	tell("end")

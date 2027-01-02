@@ -42,6 +42,7 @@ func _initialize() -> void:
 	if part in ["", "means"]: await _means_it()
 	if part in ["", "grips"]: await _grips()
 	if part in ["", "lamp"]: await _lamp()
+	if part in ["", "brush"]: await _brush()
 	if part in ["", "watch"]: await _nine_days()
 	check(_errors.count == 0, "no script or shader errors"); print("FIRST HOUR PLAYED %s, %d failed" % [part, _failed]); g.queue_free(); current_scene = null; await frames(3); check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == 0, "nothing left over"); quit(1 if _failed else 0)
 
@@ -209,6 +210,23 @@ func _grips() -> void:
 		t.position = Vector3(-8, 0.5, 66); await idle(0.2)
 	give("pilot", "Canister"); g.sim.lever("pilot"); join("pilot", "grinder"); g.sim.lever("grinder"); await idle(0.5); var bay: MillReclaim = g.view.bays[0]; var n := g.sim.add("SledLeft", bay.to_global(Vector3(-1.95, 0.25, 4.0))); g._embody(n); check(not bay.holds(bay.to_global(Vector3(-1.95, 0.25, 4.0))), "the middle of it lies beside the plates")
 	check(await until(func() -> bool: return bay.eating == n or g.sim.items[n].where == "gone", 20.0), "half a sled is taken all the same: %s" % [bay.to_local(g.things[n].position) if g.things.has(n) else Vector3.ZERO])
+
+
+## Whoever walks into a tall thing shoves it along, and does not have it over like a sheet of card. Whoever runs into it may.
+func _brush() -> void:
+	for kind: String in ["JunkRack", "JunkDrum", "JunkCase", "JunkMotor", "Canister"]:
+		var n := g.sim.add(kind, Vector3(-9.0, 0.02, 50.0)); g._embody(n); var t: MillItem = g.things[n]
+		for side in 2:
+			t.transform = Transform3D(Basis(Vector3.UP, side * PI / 2), Vector3(-9.0, 0.02, 50.0)); t.linear_velocity = Vector3.ZERO; t.angular_velocity = Vector3.ZERO; t.reset_physics_interpolation(); await put(Vector3(-9.0, 0.05, 51.6)); g.yaw = 0.0; g.pitch = -0.3; await idle(0.8)
+			var up := t.global_basis.y; var from := t.position; var least := 1.0; key(KEY_W, true); for k in 20: await idle(0.1); least = minf(least, t.global_basis.y.dot(up))
+			key(KEY_W, false); for k in 15: await idle(0.1); least = minf(least, t.global_basis.y.dot(up))
+			check(least > 0.93, "%s stays up when it is walked into: %.2f" % [kind, least]); check(t.position.distance_to(from) > 0.25, "and goes along: %.2f m" % t.position.distance_to(from))
+		check(not t.axis_lock_angular_x, "and nobody has a hand on it then")
+		# Run into, what is tall goes over.
+		if kind == "JunkRack":
+			t.transform = Transform3D(Basis(), Vector3(-9.0, 0.02, 50.0)); t.linear_velocity = Vector3.ZERO; t.angular_velocity = Vector3.ZERO; await put(Vector3(-9.0, 0.05, 54.0)); g.yaw = 0.0; await idle(0.3)
+			key(KEY_SHIFT, true); key(KEY_W, true); await idle(1.4); key(KEY_W, false); key(KEY_SHIFT, false); await idle(1.0); check(t.global_basis.y.y < 0.8, "run into, it falls: %.2f" % t.global_basis.y.y)
+		t.position = Vector3(-3.0, 0.5, 60.0)
 
 
 ## A lamp somebody made for themselves: it is on or off as they say, lights what is round it, and what lives aboard keeps out of that.

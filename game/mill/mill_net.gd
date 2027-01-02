@@ -313,7 +313,7 @@ func _hands_of_mate(dt: float) -> void:
 	sim.acting = 1; var cut: Variant = mate.is_at("cut"); if cut != null and sim.armed and hands.item < 0 and hands.end.is_empty() and mate.reaches(cut[2], ARM): _cut(cut, dt)
 	else: sim.rest_saw()
 	var shape := sim.shape; sim.acting = 0
-	var shove: Variant = mate.is_at("push"); if shove != null: _shove(shove)
+	var shove: Variant = mate.is_at("push"); if shove != null: _shove(shove, dt)
 	var grip: Variant = mate.is_at("grip"); if grip != null and mate.reaches(game.view.windows.bar_at(grip[0]), ARM) and game.grasp != grip[0]:
 		var from := sim.events.size(); sim.slide(grip[0], grip[1] - sim.valves[grip[0]]); for k in range(from, sim.events.size()): sim.events[k].foreseen = true
 	var wheel: Variant = mate.is_at("wheel"); if wheel != null and mate.reaches(MillLock.grip(wheel), ARM): sim.acting = 1; sim.lock.turn(sim, wheel, dt); sim.acting = 0
@@ -339,9 +339,10 @@ func _cut(cut: Array, dt: float) -> void:
 		"bent": if cut[1] >= 0 and cut[1] < MillPot.BENT.size() and mate.reaches(MillTurn.STILL + Vector3(3.0, MillPot.BENT[cut[1]], 0), ARM + 2.0): sim.pot.shear(sim, cut[1], dt)
 
 
-func _shove(shove: Array) -> void:
+func _shove(shove: Array, dt: float) -> void:
 	var r: MillItem = game.things.get(shove[0]); if r == null or r.freeze or r.carried or not mate.reaches(r.position, ARM + r.size): return
-	var way: Vector3 = shove[1]; way.y = 0.0; way = way.normalized(); var short := clampf(shove[2], 0.0, 5.6) * clampf(1.0 - r.mass / 90.0, 0.0, 0.85) - r.linear_velocity.dot(way); if short > 0.0: r.apply_central_impulse(way * short * r.mass)
+	var way: Vector3 = shove[1]; way.y = 0.0; way = way.normalized(); var want := clampf(shove[2], 0.0, 5.6)
+	MillItem.shove(r, way, want * clampf(1.0 - r.mass / 90.0, 0.0, 0.85), dt, want > MillGame.HURRIES or game.floats.at_loose(r.position))
 
 
 # --- the other side ----------------------------------------------------------------------------------------------

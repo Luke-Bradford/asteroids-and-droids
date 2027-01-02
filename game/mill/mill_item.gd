@@ -97,6 +97,22 @@ func _plain() -> MeshInstance3D:
 	return m
 
 
+## Somebody walks into it. They lean on it as one does who wants it along and not over: never with more than gets it going, and with a hand on top, so that what
+## stands goes upright until it has come to rest. Over an edge, or at a run (`hard`), nobody steadies it.
+const GETS := 12.0
+const STEADIED := 1.5
+var _led := 0.0
+static func shove(r: RigidBody3D, way: Vector3, pace: float, dt: float, hard := false) -> void:
+	var short := pace - r.linear_velocity.dot(way); var t := r as MillItem
+	if t != null: t._lead(0.0 if hard else STEADIED)
+	if short > 0.0: r.apply_central_impulse(way * (short if hard else minf(short, GETS * dt)) * r.mass)
+func _lead(seconds: float) -> void:
+	var on := seconds > 0.0 and (_led > 0.0 or global_basis.y.y > 0.98); _led = seconds if on else 0.0
+	if on != axis_lock_angular_x: axis_lock_angular_x = on; axis_lock_angular_z = on
+func _led_on(dt: float) -> void:
+	_led -= dt; if _led <= 0.0 or carried or freeze or linear_velocity.y < -1.0 or (_led < STEADIED - 0.2 and linear_velocity.length() < 0.1): _lead(0.0)
+
+
 ## Stand it somewhere, still, or let it go.
 func stand(at: Transform3D, seen := true) -> void: freeze = true; transform = at; visible = seen; collision_layer = 2 if seen else 0; linear_velocity = Vector3.ZERO
 func loose() -> void: freeze = false; visible = true; collision_layer = 2; sleeping = false
@@ -134,6 +150,7 @@ func _physics_process(dt: float) -> void:
 	if _new > 0:
 		_new -= 1; if _new == 0 and not carried: gravity_scale = 1.0
 	if MillPick.out(position) != _out: _lit()
+	if _led > 0.0: _led_on(dt)
 	_speed = maxf(linear_velocity.length(), _speed * 0.8); _rang -= dt
 	if _shade == null or global_transform != _shaded or _shade.visible == carried: _rests()
 
